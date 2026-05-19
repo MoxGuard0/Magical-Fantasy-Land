@@ -75,10 +75,11 @@ function applyPassiveBonuses(
   mySlots: (CardInstance | null)[],
   events: DamageEvent[]
 ): void {
-  // Reset transient bonuses (crit chance/damage are reset each attack)
+  // Reset transient bonuses each attack so passive auras don't stack infinitely
   attacker.attackBonus = 0;
   attacker.critChanceBonus = 0;
   attacker.critDamageBonus = 0;
+  attacker.damageReduction = 0;
 
   const myAlive = getAliveCards(mySlots);
 
@@ -595,39 +596,25 @@ function processWaveStart(
         playerAlive.forEach(a => applyHeal(a, 8, events));
         break;
       }
-      case 'magma_brute': {
-        // Pre-battle fortify: gain +10 damage reduction
-        card.damageReduction += 10;
-        break;
-      }
-      case 'obsidian_turtle': {
-        // Pre-battle shell: gain +15 damage reduction
-        card.damageReduction += 15;
-        break;
-      }
-      case 'stone_guardian': {
-        // Pre-battle armor: gain +10 damage reduction
-        card.damageReduction += 10;
-        break;
-      }
-      case 'frost_sniper': {
-        // Pre-battle focus: gain +10% crit chance
-        card.critChanceBonus += 0.10;
-        break;
-      }
       case 'skycaller': {
-        // Stun a random enemy at wave start
+        // Stun a random enemy at wave start — add a visible frame so the player sees it
         if (enemyAlive.length > 0) {
           const target = enemyAlive[Math.floor(Math.random() * enemyAlive.length)];
           target.stunned = true;
+          addFrame(`${card.name} stuns ${target.name} before the battle begins!`, 'passive', card.instanceId, []);
         }
         break;
       }
       case 'inferno_witch': {
         // Apply 1 poison stack to all enemies at wave start
+        const poisonEvents: DamageEvent[] = [];
         enemyAlive.forEach(e => {
           e.poisonStacks = Math.min(e.poisonStacks + 1, 9);
+          poisonEvents.push({ targetId: e.instanceId, amount: 0, isHeal: false, isCrit: false });
         });
+        if (poisonEvents.length > 0) {
+          addFrame(`${card.name} poisons all enemies before battle!`, 'passive', card.instanceId, []);
+        }
         break;
       }
       case 'grave_moss': {
@@ -635,6 +622,7 @@ function processWaveStart(
         const frontEnemy = getFrontmost(enemySlots);
         if (frontEnemy) {
           frontEnemy.poisonStacks = Math.min(frontEnemy.poisonStacks + 2, 9);
+          addFrame(`${card.name} poisons ${frontEnemy.name} before battle!`, 'passive', card.instanceId, []);
         }
         break;
       }

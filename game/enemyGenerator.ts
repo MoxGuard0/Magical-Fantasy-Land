@@ -23,7 +23,6 @@ export function generateEnemyWave(waveNumber: number): CardInstance[] {
     const validCards = allCards.filter(c => rarities.includes(c.rarity));
     const def = validCards[Math.floor(Math.random() * validCards.length)] || allCards[0];
     
-    // Scale HP by 10% per wave beyond 3
     const scale = waveNumber > 3 ? 1 + ((waveNumber - 3) * 0.1) : 1;
     const maxHp = Math.floor(def.maxHp * scale);
 
@@ -36,6 +35,7 @@ export function generateEnemyWave(waveNumber: number): CardInstance[] {
       attackText: def.attackText,
       passiveText: def.passiveText,
       rarity: def.rarity,
+      element: def.element,
       isPlayer: false,
       attackBonus: 0,
       damageReduction: 0,
@@ -45,7 +45,8 @@ export function generateEnemyWave(waveNumber: number): CardInstance[] {
       poisonStacks: 0,
       stunned: false,
       slowed: false,
-      hasRevived: false
+      hasRevived: false,
+      isDead: false,
     });
   }
 
