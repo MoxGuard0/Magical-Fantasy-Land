@@ -157,6 +157,12 @@ function applyPassiveBonuses(
           attacker.attackBonus += 3;
         }
         break;
+      case 'null_warden':
+        attacker.damageReduction += 4;
+        break;
+      case 'void_absorber':
+        attacker.critChanceBonus += 0.08;
+        break;
     }
   }
 
@@ -675,6 +681,14 @@ function processDeaths(
       allies.forEach(a => applyHeal(a, 10, events));
     }
 
+    // Nullstone Golem: permanently gains +5 attack whenever any ally dies
+    for (const survivor of getAliveCards(playerSlots)) {
+      if (survivor.defId === 'nullstone_golem' && survivor.instanceId !== c.instanceId) {
+        survivor.permanentAttackBonus = (survivor.permanentAttackBonus ?? 0) + 5;
+        survivor.attackBonus += 5;
+      }
+    }
+
     if (events.length > 0) {
       addFrame('Ally death passives trigger!', 'passive', null, events);
     }
@@ -726,6 +740,20 @@ function processWaveStart(
       case 'steam_engineer': {
         // Pre-battle steam: heal all allies for 8
         playerAlive.forEach(a => applyHeal(a, 8, events));
+        break;
+      }
+      case 'prism_ward': {
+        // Heal all allies 10 HP at wave start
+        playerAlive.forEach(a => applyHeal(a, 10, events));
+        break;
+      }
+      case 'aether_sage': {
+        // Deal 15 damage to all enemies at wave start
+        const sageEvents: DamageEvent[] = [];
+        enemyAlive.forEach(e => applyDmg(e, 15, sageEvents));
+        if (sageEvents.length > 0) {
+          addFrame(`${card.name} blasts the enemy lines before battle begins!`, 'passive', card.instanceId, sageEvents);
+        }
         break;
       }
       case 'skycaller': {

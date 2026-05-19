@@ -317,7 +317,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
   // --- No Element: Pure (unaffected by elemental auras like Worldbloom) ---
   iron_squire: {
     id: "iron_squire",
-    name: "Iron Squire",
+    name: "War Squire",
     maxHp: 100,
     rarity: "Common",
     attackText: "Deal 22 damage, plus 5 for each living ally.",
@@ -330,7 +330,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     maxHp: 165,
     rarity: "Common",
     attackText: "Deal 20 damage and fortify self with 18 armor.",
-    passiveText: "Unaffected by elemental auras. Pure stubborn defense.",
+    passiveText: "All allies gain +4 damage reduction.",
   },
 
   bone_archer: {
@@ -362,7 +362,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
 
   stone_golem: {
     id: "stone_golem",
-    name: "Stone Golem",
+    name: "Runic Golem",
     maxHp: 195,
     rarity: "Rare",
     attackText: "Deal 16 damage and gain 20 armor.",
@@ -394,7 +394,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     maxHp: 135,
     rarity: "Uncommon",
     attackText: "Deal 22 damage. Gain 5 armor for each living elemental ally.",
-    passiveText: "No element. Gains armor equal to 5× the count of elemental allies alive.",
+    passiveText: "At the start of each wave, all allies heal 10 HP.",
   },
 
   void_absorber: {
@@ -403,7 +403,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     maxHp: 145,
     rarity: "Rare",
     attackText: "Deal 24 damage. Heal self for 8 for each living elemental ally.",
-    passiveText: "No element. Siphons elemental energy each attack to restore its own HP.",
+    passiveText: "Allies gain +8% crit chance.",
   },
 
   nullstone_golem: {
@@ -412,7 +412,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     maxHp: 200,
     rarity: "Epic",
     attackText: "Deal 30 damage, plus 8 per unique element type among living allies.",
-    passiveText: "No element. Strikes harder with greater elemental diversity around it.",
+    passiveText: "Whenever an ally dies, permanently gain +5 attack.",
   },
 
   aether_sage: {
@@ -421,7 +421,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     maxHp: 110,
     rarity: "Legendary",
     attackText: "Deal 20 damage to all enemies, plus 10 per living elemental ally.",
-    passiveText: "No element. Channels all elemental forces simultaneously for devastating area attacks.",
+    passiveText: "At the start of each wave, deal 15 damage to all enemies.",
   },
 };
 
