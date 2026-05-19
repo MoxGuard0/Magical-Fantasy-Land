@@ -1,4 +1,5 @@
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
+export type Element = "Fire" | "Water" | "Earth" | "Air" | "Nature" | "Lightning";
 
 export interface CardDef {
   id: string;
@@ -7,6 +8,7 @@ export interface CardDef {
   attackText: string;
   passiveText: string;
   rarity: Rarity;
+  element?: Element;
 }
 
 export interface CardInstance {
@@ -18,6 +20,7 @@ export interface CardInstance {
   attackText: string;
   passiveText: string;
   rarity: Rarity;
+  element?: Element;
   isPlayer: boolean;
   attackBonus: number;
   damageReduction: number;

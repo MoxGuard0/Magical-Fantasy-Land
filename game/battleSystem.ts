@@ -99,44 +99,55 @@ function applyPassiveBonuses(
         attacker.dodgeChance = Math.max(attacker.dodgeChance, 0.10);
         break;
       case 'ember_monk':
-        attacker.attackBonus += 2;
+        if (attacker.element === 'Fire') attacker.attackBonus += 2;
         break;
       case 'magma_brute':
-        attacker.maxHp += 10;
+        if (attacker.element === 'Earth') attacker.maxHp += 10;
         break;
       case 'tidal_priest':
-        applyHeal(attacker, 4, events);
+        if (attacker.element === 'Water') applyHeal(attacker, 4, events);
         break;
       case 'frost_sniper':
-        attacker.critChanceBonus += 0.05;
+        if (attacker.element === 'Air') attacker.critChanceBonus += 0.05;
+        break;
+      case 'monsoon_sage':
+        if (attacker.element === 'Water' || attacker.element === 'Air')
+          attacker.dodgeChance = Math.min(attacker.dodgeChance + 0.10, 0.75);
         break;
       case 'stone_guardian':
-        attacker.damageReduction += 5;
+        if (attacker.element === 'Earth') attacker.damageReduction += 5;
         break;
       case 'quake_titan':
-        attacker.attackBonus += 4;
+        if (attacker.element === 'Earth') attacker.attackBonus += 4;
         break;
       case 'storm_rogue':
-        attacker.dodgeChance = Math.min(attacker.dodgeChance + 0.08, 0.75);
+        if (attacker.element === 'Air')
+          attacker.dodgeChance = Math.min(attacker.dodgeChance + 0.08, 0.75);
         break;
       case 'zephyr_fox':
-        attacker.attackBonus += 2;
+        if (attacker.element === 'Air') attacker.attackBonus += 2;
         break;
       case 'thunder_alchemist':
-        attacker.attackBonus += 1;
+        if (attacker.element === 'Fire' || attacker.element === 'Water' || attacker.element === 'Air')
+          attacker.attackBonus += 1;
         break;
       case 'obsidian_turtle':
-        attacker.damageReduction += 6;
+        if (attacker.element === 'Earth' || attacker.element === 'Water')
+          attacker.damageReduction += 6;
         break;
       case 'steam_engineer':
-        attacker.attackBonus += 2;
+        if (attacker.element === 'Fire' || attacker.element === 'Water')
+          attacker.attackBonus += 2;
         break;
       case 'ash_tempest':
-        attacker.attackBonus += 4;
+        if (attacker.element === 'Fire' || attacker.element === 'Air')
+          attacker.attackBonus += 4;
         break;
       case 'worldbloom':
-        attacker.attackBonus += 2;
-        attacker.maxHp += 5;
+        if (attacker.element) {
+          attacker.attackBonus += 2;
+          attacker.maxHp += 5;
+        }
         break;
     }
   }
@@ -753,6 +764,7 @@ export function createCardInstance(defId: string, isPlayer: boolean): CardInstan
     attackText: def.attackText,
     passiveText: def.passiveText,
     rarity: def.rarity,
+    element: def.element,
     isPlayer,
     attackBonus: 0,
     damageReduction: 0,

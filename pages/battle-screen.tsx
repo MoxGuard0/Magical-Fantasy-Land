@@ -15,6 +15,16 @@ import {
 import { generateEnemyWave } from '@/game/enemyGenerator';
 import { audio } from '@/game/audio';
 
+// --- Element icons ---
+const ELEMENT_ICONS: Record<string, string> = {
+  Fire:      '🔥',
+  Water:     '💧',
+  Earth:     '🪨',
+  Air:       '💨',
+  Nature:    '🌿',
+  Lightning: '⚡',
+};
+
 // --- Rarity config ---
 const RARITY = {
   Common:    { border: 'border-green-700',  bg: 'bg-green-950/40',  glow: '0 0 12px rgba(34,197,94,0.4)' },
@@ -135,6 +145,11 @@ function CardView({
           style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}
         >
           {card.name}
+          {card.element && (
+            <span className="ml-1 text-[12px]" title={card.element}>
+              {ELEMENT_ICONS[card.element]}
+            </span>
+          )}
         </p>
         <span className={`text-[11px] font-bold font-mono flex-shrink-0 ${hpColor}`} style={{ whiteSpace: 'nowrap' }}>
           ♥ {card.currentHp}
