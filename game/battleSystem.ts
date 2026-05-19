@@ -45,7 +45,7 @@ function applyDmg(
   isCrit = false
 ): number {
   if (target.dodgeChance > 0 && Math.random() < target.dodgeChance) {
-    target.dodgeChance = 0; // dodge used up
+    target.dodgeChance = target.permanentDodgeChance ?? 0;
     return 0;
   }
   const reduced = Math.max(0, Math.floor(amount) - target.damageReduction);
@@ -76,10 +76,11 @@ function applyPassiveBonuses(
   events: DamageEvent[]
 ): void {
   // Reset transient bonuses each attack so passive auras don't stack infinitely
-  attacker.attackBonus = 0;
+  attacker.attackBonus = attacker.permanentAttackBonus ?? 0;
   attacker.critChanceBonus = 0;
   attacker.critDamageBonus = 0;
-  attacker.damageReduction = 0;
+  attacker.damageReduction = attacker.permanentDamageReduction ?? 0;
+  attacker.dodgeChance = Math.max(attacker.dodgeChance, attacker.permanentDodgeChance ?? 0);
 
   const myAlive = getAliveCards(mySlots);
 
@@ -787,6 +788,9 @@ export function createCardInstance(defId: string, isPlayer: boolean): CardInstan
     slowed: false,
     hasRevived: false,
     isDead: false,
+    permanentDodgeChance: 0,
+    permanentDamageReduction: 0,
+    permanentAttackBonus: 0,
   };
 }
 

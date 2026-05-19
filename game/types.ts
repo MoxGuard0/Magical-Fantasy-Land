@@ -32,6 +32,9 @@ export interface CardInstance {
   slowed: boolean;
   hasRevived: boolean;
   isDead: boolean;
+  permanentDodgeChance: number;
+  permanentDamageReduction: number;
+  permanentAttackBonus: number;
 }
 
 export interface LogEntry {

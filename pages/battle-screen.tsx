@@ -12,8 +12,77 @@ import {
   DamageEvent,
   cloneSlots,
 } from '@/game/battleSystem';
-import { generateEnemyWave } from '@/game/enemyGenerator';
+import { generateEnemyWave, EnemyModifiers } from '@/game/enemyGenerator';
 import { audio } from '@/game/audio';
+
+// --- Chip System ---
+export type ChipType = 'vitality' | 'specter' | 'bastion' | 'wrath';
+
+export interface EnemyChip {
+  type: ChipType;
+  icon: string;
+  label: string;
+  description: string;
+}
+
+const CHIP_POOL: EnemyChip[] = [
+  { type: 'vitality', icon: '🩸', label: 'Blood Chip', description: '+2.5% enemy max HP' },
+  { type: 'specter', icon: '👻', label: 'Specter Chip', description: '+2.5% chance to not take damage' },
+  { type: 'bastion', icon: '🛡', label: 'Bastion Chip', description: '+2.5% enemy damage reduction' },
+  { type: 'wrath', icon: '⚔', label: 'Wrath Chip', description: '+2.5% enemy attack damage' },
+];
+
+function pickRandomChip(): EnemyChip {
+  return CHIP_POOL[Math.floor(Math.random() * CHIP_POOL.length)];
+}
+
+function chipsToModifiers(chips: EnemyChip[]): EnemyModifiers {
+  const vitality = chips.filter(c => c.type === 'vitality').length;
+  const specter  = chips.filter(c => c.type === 'specter').length;
+  const bastion  = chips.filter(c => c.type === 'bastion').length;
+  const wrath    = chips.filter(c => c.type === 'wrath').length;
+  return {
+    hpMultiplier: 1 + vitality * 0.025,
+    permanentDodgeChance: specter * 0.025,
+    permanentDamageReduction: bastion,
+    permanentAttackBonus: wrath * 2,
+  };
+}
+
+function ChipBar({ chips }: { chips: EnemyChip[] }) {
+  if (chips.length === 0) return null;
+
+  const grouped = CHIP_POOL.map(def => ({
+    ...def,
+    count: chips.filter(c => c.type === def.type).length,
+  })).filter(g => g.count > 0);
+
+  return (
+    <motion.div
+      className="flex items-center justify-center gap-2 px-4 py-1.5 bg-red-950/40 border-b border-red-900/40 flex-wrap"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <span className="text-[10px] font-mono tracking-widest text-red-400/70 uppercase mr-1">Enemy Chips</span>
+      {grouped.map(chip => (
+        <motion.div
+          key={chip.type}
+          className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-900/50 border border-red-700/50"
+          initial={{ scale: 0.7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          title={chip.description}
+        >
+          <span className="text-sm leading-none">{chip.icon}</span>
+          <span className="text-[10px] text-red-200 font-semibold">{chip.label}</span>
+          {chip.count > 1 && (
+            <span className="text-[9px] font-bold text-red-400 ml-0.5">×{chip.count}</span>
+          )}
+          <span className="text-[9px] text-red-400/80 ml-1">{chip.description}</span>
+        </motion.div>
+      ))}
+    </motion.div>
+  );
+}
 
 // --- Element icons ---
 const ELEMENT_ICONS: Record<string, string> = {
@@ -473,6 +542,7 @@ export default function BattleScreen() {
 
   const [phase, setPhase] = useState<Phase>('prepare');
   const [wave, setWave] = useState(1);
+  const [enemyChips, setEnemyChips] = useState<EnemyChip[]>([]);
   const [playerSlots, setPlayerSlots] = useState<(CardInstance | null)[]>([null, null, null, null]);
   const [enemySlots, setEnemySlots] = useState<(CardInstance | null)[]>([null, null, null, null]);
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -552,6 +622,7 @@ export default function BattleScreen() {
           audio.playVictory();
           const rewardId = pickRewardCardId(wave);
           setRewardDef(CARD_DATABASE[rewardId] ?? null);
+          setEnemyChips(prev => [...prev, pickRandomChip()]);
           setPhase('reward');
         } else {
           setPhase('gameover');
@@ -606,7 +677,7 @@ export default function BattleScreen() {
   }
 
   function handleStartWave() {
-    const enemies = generateEnemyWave(wave);
+    const enemies = generateEnemyWave(wave, chipsToModifiers(enemyChips));
     const newEnemySlots: (CardInstance | null)[] = [null, null, null, null];
     enemies.forEach((e, i) => { if (i < 4) newEnemySlots[i] = e; });
     setEnemySlots(newEnemySlots);
@@ -662,6 +733,7 @@ export default function BattleScreen() {
 
   function handleRestart() {
     setWave(1);
+    setEnemyChips([]);
     setLogs([]);
     setFloatingNumbers([]);
     setFrames([]);
@@ -704,6 +776,9 @@ export default function BattleScreen() {
           )}
         </div>
       </div>
+
+      {/* Enemy Chip Bar */}
+      <ChipBar chips={enemyChips} />
 
       <div className="flex flex-1 overflow-hidden">
         {/* Arena */}
