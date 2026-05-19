@@ -49,7 +49,7 @@ function applyDmg(
     return 0;
   }
   const scaled = Math.floor(amount * (target.damageTakenMult ?? 1));
-  const reduced = Math.max(0, scaled - target.damageReduction);
+  const reduced = Math.max(0, scaled - Math.floor(target.damageReduction * 0.5));
   target.currentHp = Math.max(0, target.currentHp - reduced);
   if (reduced > 0) {
     events.push({ targetId: target.instanceId, amount: reduced, isHeal: false, isCrit });
