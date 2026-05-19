@@ -468,6 +468,14 @@ function processDeaths(
       continue;
     }
 
+    // Phoenix Knight revive
+    if (c.defId === 'phoenix_knight' && !c.hasRevived) {
+      c.hasRevived = true;
+      c.currentHp = 40;
+      addFrame(`${c.name} rises from the ashes!`, 'heal', c.instanceId, []);
+      continue;
+    }
+
     addFrame(`${c.name} has fallen!`, 'death', null, []);
 
     const events: DamageEvent[] = [];
@@ -476,6 +484,13 @@ function processDeaths(
       if (pc.defId === 'stone_golem') applyHeal(pc, 20, events);
       if (pc.defId === 'goblin_thief') applyHeal(pc, 5, events);
     }
+
+    // Grave Moss on-death: heal all surviving allies
+    if (c.defId === 'grave_moss') {
+      const allies = getAliveCards(playerSlots);
+      allies.forEach(a => applyHeal(a, 10, events));
+    }
+
     if (events.length > 0) {
       addFrame('Ally death passives trigger!', 'passive', null, events);
     }
