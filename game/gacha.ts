@@ -26,7 +26,7 @@ export interface GachaState {
 export const DUPE_REFUND = 50;
 
 export function starsForWave(wave: number): number {
-  return Math.floor(80 * Math.pow(1.5, wave - 1));
+  return Math.floor(40 * Math.pow(1.5, wave - 1));
 }
 
 export function loadGachaState(): GachaState {

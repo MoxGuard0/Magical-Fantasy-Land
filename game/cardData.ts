@@ -156,7 +156,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
   // --- Nature ---
   vine_walker: {
     id: "vine_walker",
-    name: "Vine Walker",
+    name: "Life\'s assistant",
     maxHp: 110,
     rarity: "Common",
     element: "Nature",
@@ -174,7 +174,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
   },
   grave_moss: {
     id: "grave_moss",
-    name: "Grave Moss",
+    name: "Rot Rider",
     maxHp: 135,
     rarity: "Rare",
     element: "Nature",
@@ -230,7 +230,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
   },
   thunder_alchemist: {
     id: "thunder_alchemist",
-    name: "Thunder Alchemist",
+    name: "Thunder Ritualist",
     maxHp: 100,
     rarity: "Epic",
     element: "Lightning",
@@ -241,7 +241,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
   // --- Ice ---
   frost_sprite: {
     id: "frost_sprite",
-    name: "Frost Sprite",
+    name: "Frost Maiden",
     maxHp: 90,
     rarity: "Common",
     element: "Ice",
@@ -311,7 +311,8 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     rarity: "Epic",
     element: "Metal",
     attackText: "Deal 40 damage. Gain 25 armor. Immune to stun this turn.",
-    passiveText: "Metal and Earth allies gain +6 armor and +5 damage reduction.",
+    passiveText:
+      "Metal and Earth allies gain +6 armor and +5 damage reduction.",
   },
 
   // --- No Element: Pure (unaffected by elemental auras like Worldbloom) ---
@@ -374,7 +375,8 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     name: "Dragon Ancient",
     maxHp: 190,
     rarity: "Epic",
-    attackText: "Deal 40 damage. Legendary allies gain +20 attack while this is alive.",
+    attackText:
+      "Deal 40 damage. Legendary allies gain +20 attack while this is alive.",
     passiveText: "Legendary allies gain +20 attack.",
   },
 
@@ -384,7 +386,8 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     name: "Elemental Herald",
     maxHp: 95,
     rarity: "Common",
-    attackText: "Deal 18 damage, plus 4 per different element type among your allies.",
+    attackText:
+      "Deal 18 damage, plus 4 per different element type among your allies.",
     passiveText: "Elemental allies gain +3 attack.",
   },
 
@@ -402,7 +405,8 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     name: "Void Absorber",
     maxHp: 145,
     rarity: "Rare",
-    attackText: "Deal 24 damage. Heal self for 8 for each living elemental ally.",
+    attackText:
+      "Deal 24 damage. Heal self for 8 for each living elemental ally.",
     passiveText: "Allies gain +8% crit chance.",
   },
 
@@ -411,7 +415,8 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     name: "Nullstone Golem",
     maxHp: 200,
     rarity: "Epic",
-    attackText: "Deal 30 damage, plus 8 per unique element type among living allies.",
+    attackText:
+      "Deal 30 damage, plus 8 per unique element type among living allies.",
     passiveText: "Whenever an ally dies, permanently gain +5 attack.",
   },
 
@@ -420,7 +425,8 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     name: "Aether Sage",
     maxHp: 110,
     rarity: "Legendary",
-    attackText: "Deal 20 damage to all enemies, plus 10 per living elemental ally.",
+    attackText:
+      "Deal 20 damage to all enemies, plus 10 per living elemental ally.",
     passiveText: "At the start of each wave, deal 15 damage to all enemies.",
   },
 };
