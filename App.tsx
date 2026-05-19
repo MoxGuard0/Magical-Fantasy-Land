@@ -4,12 +4,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import MainMenu from "@/pages/main-menu";
 import BattleScreen from "@/pages/battle-screen";
+import GachaScreen from "@/pages/gacha-screen";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={MainMenu} />
       <Route path="/battle" component={BattleScreen} />
+      <Route path="/gacha" component={GachaScreen} />
       <Route component={NotFound} />
     </Switch>
   );

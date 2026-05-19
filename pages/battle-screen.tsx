@@ -14,6 +14,7 @@ import {
 } from '@/game/battleSystem';
 import { generateEnemyWave, EnemyModifiers } from '@/game/enemyGenerator';
 import { audio } from '@/game/audio';
+import { addStars, starsForWave } from '@/game/gacha';
 
 // --- Chip System ---
 export type ChipType = 'vitality' | 'specter' | 'bastion' | 'wrath';
@@ -431,7 +432,7 @@ function getRank(waves: number): { label: string; color: string } {
   return               { label: 'S', color: 'text-amber-400' };
 }
 
-function GameOverScreen({ wave, onRestart, onMenu }: { wave: number; onRestart: () => void; onMenu: () => void }) {
+function GameOverScreen({ wave, starsEarned, onRestart, onMenu }: { wave: number; starsEarned: number; onRestart: () => void; onMenu: () => void }) {
   const wavesCleared = wave - 1;
   const rank = getRank(wavesCleared);
 
@@ -485,6 +486,20 @@ function GameOverScreen({ wave, onRestart, onMenu }: { wave: number; onRestart: 
             {Math.max(wavesCleared, prevBest)} waves
           </span>
         </div>
+
+        {starsEarned > 0 && (
+          <motion.div
+            className="flex items-center justify-between"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <span className="text-muted-foreground/60 text-xs font-mono">Stars Earned</span>
+            <span className="font-bold text-amber-400 font-mono flex items-center gap-1">
+              +{starsEarned.toLocaleString()} ✦
+            </span>
+          </motion.div>
+        )}
 
         {isNewBest && wavesCleared > 0 && (
           <motion.p
@@ -542,6 +557,7 @@ export default function BattleScreen() {
 
   const [phase, setPhase] = useState<Phase>('prepare');
   const [wave, setWave] = useState(1);
+  const [runStarsEarned, setRunStarsEarned] = useState(0);
   const [enemyChips, setEnemyChips] = useState<EnemyChip[]>([]);
   const [playerSlots, setPlayerSlots] = useState<(CardInstance | null)[]>([null, null, null, null]);
   const [enemySlots, setEnemySlots] = useState<(CardInstance | null)[]>([null, null, null, null]);
@@ -620,6 +636,8 @@ export default function BattleScreen() {
         setActiveAttackerId(null);
         if (playerAlive) {
           audio.playVictory();
+          const earned = addStars(wave);
+          setRunStarsEarned(prev => prev + earned);
           const rewardId = pickRewardCardId(wave);
           setRewardDef(CARD_DATABASE[rewardId] ?? null);
           setEnemyChips(prev => [...prev, pickRandomChip()]);
@@ -733,6 +751,7 @@ export default function BattleScreen() {
 
   function handleRestart() {
     setWave(1);
+    setRunStarsEarned(0);
     setEnemyChips([]);
     setLogs([]);
     setFloatingNumbers([]);
@@ -994,7 +1013,7 @@ export default function BattleScreen() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <GameOverScreen wave={wave} onRestart={handleRestart} onMenu={() => setLocation('/')} />
+            <GameOverScreen wave={wave} starsEarned={runStarsEarned} onRestart={handleRestart} onMenu={() => setLocation('/')} />
           </motion.div>
         )}
       </AnimatePresence>
