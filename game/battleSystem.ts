@@ -453,6 +453,130 @@ function executeAttack(
       addFrame(`${attacker.name} awakens elemental life itself!`, 'attack', attacker.instanceId, events);
       break;
     }
+
+    // --- No Element: Pure ---
+    case 'iron_squire': {
+      const allyCount = aliveAllies.filter(a => a.instanceId !== attacker.instanceId).length;
+      const dmg = Math.floor((22 + attacker.attackBonus + allyCount * 5) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      addFrame(`${attacker.name} rallies from ally strength for ${dmg} damage!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'null_warden': {
+      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      attacker.damageReduction += 18;
+      addFrame(`${attacker.name} holds the line with iron will!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'bone_archer': {
+      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
+      let totalDmg = dmg;
+      if (isCrit) totalDmg += 10;
+      if (frontmost) applyDmg(frontmost, totalDmg, events, isCrit);
+      addFrame(`${attacker.name} fires a spectral arrow!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'goblin_thief': {
+      const dmg = Math.floor((18 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        applyHeal(attacker, 12, events);
+      }
+      addFrame(`${attacker.name} pickpockets vitality from ${frontmost?.name}!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'vampire_knight': {
+      const dmg = Math.floor((26 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        applyHeal(attacker, 16, events);
+      }
+      addFrame(`${attacker.name} drains ${frontmost?.name}'s life force!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'stone_golem': {
+      const dmg = Math.floor((16 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      attacker.damageReduction += 20;
+      addFrame(`${attacker.name} slams with crushing weight!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'dragon_ancient': {
+      const dmg = Math.floor((40 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      addFrame(`${attacker.name} unleashes ancient draconic fury!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    // --- No Element: Elemental-Interacting ---
+    case 'elemental_herald': {
+      const elementTypes = new Set(
+        aliveAllies.filter(a => a.instanceId !== attacker.instanceId && a.element).map(a => a.element)
+      );
+      const bonus = elementTypes.size * 4;
+      const dmg = Math.floor((18 + attacker.attackBonus + bonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      addFrame(
+        `${attacker.name} channels ${elementTypes.size} element${elementTypes.size !== 1 ? 's' : ''} for ${dmg} damage!${crit}`,
+        'attack', attacker.instanceId, events
+      );
+      break;
+    }
+
+    case 'prism_ward': {
+      const dmg = Math.floor((22 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      const elementalAllyCount = aliveAllies.filter(a => a.instanceId !== attacker.instanceId && a.element).length;
+      const armorGain = elementalAllyCount * 5;
+      attacker.damageReduction += armorGain;
+      addFrame(
+        `${attacker.name} absorbs elemental auras for +${armorGain} armor!${crit}`,
+        'attack', attacker.instanceId, events
+      );
+      break;
+    }
+
+    case 'void_absorber': {
+      const dmg = Math.floor((24 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      const elementalAlliesCount = aliveAllies.filter(a => a.instanceId !== attacker.instanceId && a.element).length;
+      if (elementalAlliesCount > 0) applyHeal(attacker, 8 * elementalAlliesCount, events);
+      addFrame(`${attacker.name} siphons elemental essence!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'nullstone_golem': {
+      const elemTypes = new Set(
+        aliveAllies.filter(a => a.instanceId !== attacker.instanceId && a.element).map(a => a.element)
+      );
+      const bonus = elemTypes.size * 8;
+      const dmg = Math.floor((30 + attacker.attackBonus + bonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      addFrame(
+        `${attacker.name} resonates with ${elemTypes.size} element${elemTypes.size !== 1 ? 's' : ''} for ${dmg} damage!${crit}`,
+        'attack', attacker.instanceId, events
+      );
+      break;
+    }
+
+    case 'aether_sage': {
+      const elementalCount = aliveAllies.filter(a => a.instanceId !== attacker.instanceId && a.element).length;
+      const dmg = Math.floor((20 + attacker.attackBonus + elementalCount * 10) * critMult);
+      aliveEnemies.forEach(e => applyDmg(e, dmg, events, isCrit));
+      addFrame(
+        `${attacker.name} channels ${elementalCount} elemental allies for ${dmg} to all enemies!${crit}`,
+        'attack', attacker.instanceId, events
+      );
+      break;
+    }
+
     default: {
       const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
       if (frontmost) {
