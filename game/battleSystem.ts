@@ -541,6 +541,98 @@ function processDeaths(
   }
 }
 
+// --- Wave-Start Passive Phase ---
+
+function processWaveStart(
+  playerSlots: (CardInstance | null)[],
+  enemySlots: (CardInstance | null)[],
+  addFrame: (logText: string, logType: BattleFrame['logType'], activeId: string | null, dmgEvents: DamageEvent[]) => void
+): void {
+  const playerAlive = getAliveCards(playerSlots);
+  const enemyAlive = getAliveCards(enemySlots);
+  const events: DamageEvent[] = [];
+
+  for (const card of playerAlive) {
+    switch (card.defId) {
+      case 'tidal_priest': {
+        // Heal all allies for 10 at wave start
+        playerAlive.forEach(a => applyHeal(a, 10, events));
+        break;
+      }
+      case 'crystal_druid': {
+        // Heal all allies for 8 at wave start
+        playerAlive.forEach(a => applyHeal(a, 8, events));
+        break;
+      }
+      case 'worldbloom': {
+        // Restore 15 HP to all allies and grant +5 max HP
+        playerAlive.forEach(a => {
+          a.maxHp += 5;
+          applyHeal(a, 15, events);
+        });
+        break;
+      }
+      case 'monsoon_sage': {
+        // Heal all allies for 12 at wave start
+        playerAlive.forEach(a => applyHeal(a, 12, events));
+        break;
+      }
+      case 'steam_engineer': {
+        // Pre-battle steam: heal all allies for 8
+        playerAlive.forEach(a => applyHeal(a, 8, events));
+        break;
+      }
+      case 'magma_brute': {
+        // Pre-battle fortify: gain +10 damage reduction
+        card.damageReduction += 10;
+        break;
+      }
+      case 'obsidian_turtle': {
+        // Pre-battle shell: gain +15 damage reduction
+        card.damageReduction += 15;
+        break;
+      }
+      case 'stone_guardian': {
+        // Pre-battle armor: gain +10 damage reduction
+        card.damageReduction += 10;
+        break;
+      }
+      case 'frost_sniper': {
+        // Pre-battle focus: gain +10% crit chance
+        card.critChanceBonus += 0.10;
+        break;
+      }
+      case 'skycaller': {
+        // Stun a random enemy at wave start
+        if (enemyAlive.length > 0) {
+          const target = enemyAlive[Math.floor(Math.random() * enemyAlive.length)];
+          target.stunned = true;
+        }
+        break;
+      }
+      case 'inferno_witch': {
+        // Apply 1 poison stack to all enemies at wave start
+        enemyAlive.forEach(e => {
+          e.poisonStacks = Math.min(e.poisonStacks + 1, 9);
+        });
+        break;
+      }
+      case 'grave_moss': {
+        // Apply 2 poison stacks to frontmost enemy at wave start
+        const frontEnemy = getFrontmost(enemySlots);
+        if (frontEnemy) {
+          frontEnemy.poisonStacks = Math.min(frontEnemy.poisonStacks + 2, 9);
+        }
+        break;
+      }
+    }
+  }
+
+  if (events.length > 0) {
+    addFrame('Wave-start passives activate!', 'passive', null, events);
+  }
+}
+
 // --- Main Battle Simulation ---
 
 export function simulateBattle(
@@ -569,6 +661,7 @@ export function simulateBattle(
   };
 
   addFrame('Battle begins!', 'system', null, []);
+  processWaveStart(playerSlots, enemySlots, addFrame);
 
   const MAX_ROUNDS = 40;
 
