@@ -4,7 +4,7 @@ import { useLocation } from 'wouter';
 import { Sword, Shield, Star, Sparkles } from 'lucide-react';
 import { audio } from '@/game/audio';
 import { loadGachaState } from '@/game/gacha';
-import { getActiveCharacter, CharacterDef } from '@/game/characters';
+import { getActiveCharacters, CharacterDef, loadOwnedCharacters, getCharacterBoostMult } from '@/game/characters';
 
 const STAR_STYLES: Record<number, { color: string; glow: string; bg: string; border: string }> = {
   3: { color: 'text-yellow-300', glow: '0 0 12px rgba(253,224,71,0.4)', bg: 'bg-yellow-950/40', border: 'border-yellow-700/50' },
@@ -12,14 +12,18 @@ const STAR_STYLES: Record<number, { color: string; glow: string; bg: string; bor
   5: { color: 'text-amber-300', glow: '0 0 24px rgba(245,158,11,0.6)', bg: 'bg-amber-950/40', border: 'border-amber-500/70' },
 };
 
+const SLOT_COLORS = ['text-green-300', 'text-cyan-300', 'text-violet-300'];
+
 export default function MainMenu() {
   const [, setLocation] = useLocation();
   const [quartzStars, setQuartzStars] = useState(0);
-  const [activeCharacter, setActiveCharacter] = useState<CharacterDef | null>(null);
+  const [activeCharacters, setActiveCharacters] = useState<CharacterDef[]>([]);
+  const [ownedChars, setOwnedChars] = useState<Record<string, number>>({});
 
   useEffect(() => {
     setQuartzStars(loadGachaState().quartzStars);
-    setActiveCharacter(getActiveCharacter());
+    setActiveCharacters(getActiveCharacters());
+    setOwnedChars(loadOwnedCharacters());
   }, []);
 
   function handleStart() {
@@ -189,45 +193,63 @@ export default function MainMenu() {
           ))}
         </motion.div>
 
-        {/* Active character card */}
+        {/* Active characters card */}
         <motion.div
-          className={`w-full rounded-lg p-4 border ${activeCharacter
-            ? `${STAR_STYLES[activeCharacter.stars].border} ${STAR_STYLES[activeCharacter.stars].bg}`
-            : 'bg-card border-border'}`}
-          style={activeCharacter ? { boxShadow: STAR_STYLES[activeCharacter.stars].glow } : {}}
+          className="w-full rounded-lg border border-border bg-card overflow-hidden"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1.3 }}
         >
-          {activeCharacter ? (
-            <div className="flex items-start gap-4">
-              <div className={`w-16 h-20 rounded-lg bg-gradient-to-b ${activeCharacter.portraitGradient} flex items-center justify-center flex-shrink-0`}>
-                <span className="text-3xl">{activeCharacter.portraitIcon}</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className={`cinzel font-black text-base ${STAR_STYLES[activeCharacter.stars].color}`}>
-                    {activeCharacter.name}
-                  </span>
-                  <span className={`text-xs ${STAR_STYLES[activeCharacter.stars].color}`}>
-                    {'★'.repeat(activeCharacter.stars)}
-                  </span>
-                  <span className="text-xs text-muted-foreground/50">{activeCharacter.title}</span>
-                </div>
-                <p className="text-xs text-muted-foreground/80 leading-relaxed">{activeCharacter.passiveText}</p>
+          {activeCharacters.length > 0 ? (
+            <div className="p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-mono tracking-widest text-muted-foreground/50 uppercase">Active Characters</p>
                 <button
                   onClick={() => setLocation('/gacha')}
-                  className="mt-2 text-[10px] text-purple-400/70 hover:text-purple-300 transition-colors"
+                  className="text-[10px] text-purple-400/70 hover:text-purple-300 transition-colors"
                 >
-                  Change character →
+                  Change →
                 </button>
+              </div>
+              <div className="flex flex-col gap-2">
+                {activeCharacters.map((char, idx) => {
+                  const copies = ownedChars[char.id] ?? 1;
+                  const boostPct = Math.round((getCharacterBoostMult(copies) - 1) * 100);
+                  const s = STAR_STYLES[char.stars];
+                  return (
+                    <div
+                      key={char.id}
+                      className={`flex items-center gap-3 p-2.5 rounded-lg border ${s.border} ${s.bg}`}
+                      style={{ boxShadow: s.glow }}
+                    >
+                      <div className={`w-10 h-12 rounded bg-gradient-to-b ${char.portraitGradient} flex items-center justify-center flex-shrink-0`}>
+                        <span className="text-xl">{char.portraitIcon}</span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <span className={`cinzel font-black text-sm ${s.color}`}>{char.name}</span>
+                          <span className={`text-[10px] font-mono font-bold border rounded px-1 ${SLOT_COLORS[idx]}`}
+                            style={{ borderColor: 'currentColor', opacity: 0.7 }}>
+                            #{idx + 1}
+                          </span>
+                          {boostPct > 0 && (
+                            <span className="text-[10px] text-blue-400 font-mono bg-blue-950/50 border border-blue-700/40 px-1 rounded">
+                              +{boostPct}%
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground/70 leading-snug">{char.passiveText}</p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 py-2">
+            <div className="flex flex-col items-center gap-2 py-6 px-4">
               <span className="text-2xl opacity-30">👤</span>
-              <p className="text-xs text-muted-foreground/50 font-semibold">No character selected</p>
-              <p className="text-[10px] text-muted-foreground/30">Pull and equip a character to gain passive bonuses in every run.</p>
+              <p className="text-xs text-muted-foreground/50 font-semibold">No characters selected</p>
+              <p className="text-[10px] text-muted-foreground/30 text-center">Pull and equip up to 3 characters to gain passive bonuses in every run.</p>
               <button
                 onClick={() => setLocation('/gacha')}
                 className="mt-1 text-xs text-purple-400/70 hover:text-purple-300 transition-colors"

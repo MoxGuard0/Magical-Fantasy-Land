@@ -15,7 +15,7 @@ import {
 import { generateEnemyWave, EnemyModifiers } from '@/game/enemyGenerator';
 import { audio } from '@/game/audio';
 import { addStars, starsForWave } from '@/game/gacha';
-import { getActiveCharacter, applyCharacterPassive, CharacterDef } from '@/game/characters';
+import { getActiveCharacters, applyCharacterPassive, CharacterDef, loadOwnedCharacters, getCharacterBoostMult } from '@/game/characters';
 
 // --- Chip System ---
 export type ChipType = 'vitality' | 'specter' | 'bastion' | 'wrath';
@@ -574,7 +574,7 @@ export default function BattleScreen() {
   const [dragFromIndex, setDragFromIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-  const [activeCharacter, setActiveCharacter] = useState<CharacterDef | null>(null);
+  const [activeCharacters, setActiveCharacters] = useState<CharacterDef[]>([]);
 
   const logEndRef = useRef<HTMLDivElement>(null);
 
@@ -582,7 +582,7 @@ export default function BattleScreen() {
   useEffect(() => {
     setPlayerSlots([...pickRandomCommons(3).map(id => createCardInstance(id, true)), null]);
     setPhase('prepare');
-    setActiveCharacter(getActiveCharacter());
+    setActiveCharacters(getActiveCharacters());
   }, []);
 
   // Auto-scroll log
@@ -642,13 +642,13 @@ export default function BattleScreen() {
           audio.playVictory();
           const earned = addStars(wave);
           setRunStarsEarned(prev => prev + earned);
-          const legendaryBonus = activeCharacter?.passive.legendaryDropBonus ?? 0;
+          const legendaryBonus = activeCharacters.reduce((sum, c) => sum + (c.passive.legendaryDropBonus ?? 0), 0);
           const rewardId = pickRewardCardId(wave, legendaryBonus);
           setRewardDef(CARD_DATABASE[rewardId] ?? null);
           setEnemyChips(prev => [...prev, pickRandomChip()]);
 
-          // Malachar: revive weakest/dead card after wave
-          if (activeCharacter?.passive.reviveWeakestAfterWave) {
+          // Revive weakest/dead card after wave (any active char with this passive)
+          if (activeCharacters.some(c => c.passive.reviveWeakestAfterWave)) {
             setPlayerSlots(prev => {
               const updated = prev.map(c => c ? { ...c } : null);
               const dead = updated.filter(c => c && c.isDead);
@@ -728,23 +728,32 @@ export default function BattleScreen() {
       if (i < 4) newEnemySlots[i] = e;
     });
 
-    // Apply character passive to player cards
+    // Apply character passives to player cards (all active characters stack)
     const boostedPlayerSlots = playerSlots.map(c => c ? { ...c } : null);
-    if (activeCharacter) {
+    const ownedChars = loadOwnedCharacters();
+    if (activeCharacters.length > 0) {
       for (const card of boostedPlayerSlots) {
         if (!card) continue;
         card.permanentCritBonus = 0;
         card.characterAttackMult = 1.0;
         card.characterDoubleCrit = false;
-        applyCharacterPassive(card, activeCharacter.passive, boostedPlayerSlots);
+        card.permanentDodgeChance = 0;
+        card.permanentDamageReduction = 0;
+        for (const char of activeCharacters) {
+          const copies = ownedChars[char.id] ?? 1;
+          const boostMult = getCharacterBoostMult(copies);
+          applyCharacterPassive(card, char.passive, boostedPlayerSlots, boostMult);
+        }
       }
     }
 
-    // Apply enemy damage taken mult for Malachar
-    if (activeCharacter?.passive.enemyDamageTakenPct) {
-      const mult = 1 + activeCharacter.passive.enemyDamageTakenPct;
+    // Apply enemy damage taken mult (combined from all active chars)
+    const totalEnemyDamageTaken = activeCharacters.reduce((acc, c) => {
+      return c.passive.enemyDamageTakenPct ? acc * (1 + c.passive.enemyDamageTakenPct) : acc;
+    }, 1.0);
+    if (totalEnemyDamageTaken > 1.0) {
       for (const e of newEnemySlots) {
-        if (e) e.damageTakenMult = mult;
+        if (e) e.damageTakenMult = totalEnemyDamageTaken;
       }
     }
 
@@ -847,15 +856,26 @@ export default function BattleScreen() {
         </div>
       </div>
 
-      {/* Active character bar */}
-      {activeCharacter && (
-        <div className="flex items-center gap-2 px-4 py-1 bg-purple-950/30 border-b border-purple-900/30">
-          <div className={`w-6 h-6 rounded bg-gradient-to-b ${activeCharacter.portraitGradient} flex items-center justify-center flex-shrink-0`}>
-            <span className="text-xs">{activeCharacter.portraitIcon}</span>
-          </div>
-          <span className="text-[10px] font-bold cinzel text-purple-300/80">{activeCharacter.name}</span>
-          <span className="text-[10px] text-muted-foreground/50">·</span>
-          <span className="text-[10px] text-muted-foreground/60 truncate">{activeCharacter.passiveText}</span>
+      {/* Active characters bar */}
+      {activeCharacters.length > 0 && (
+        <div className="flex items-center gap-2 px-4 py-1 bg-purple-950/30 border-b border-purple-900/30 flex-wrap">
+          {activeCharacters.map((char, idx) => {
+            const owned = loadOwnedCharacters();
+            const copies = owned[char.id] ?? 1;
+            const boostPct = Math.round((getCharacterBoostMult(copies) - 1) * 100);
+            return (
+              <div key={char.id} className="flex items-center gap-1.5 min-w-0">
+                {idx > 0 && <span className="text-muted-foreground/30 text-[10px]">|</span>}
+                <div className={`w-5 h-5 rounded bg-gradient-to-b ${char.portraitGradient} flex items-center justify-center flex-shrink-0`}>
+                  <span className="text-[10px]">{char.portraitIcon}</span>
+                </div>
+                <span className="text-[10px] font-bold cinzel text-purple-300/80">{char.name}</span>
+                {boostPct > 0 && (
+                  <span className="text-[9px] text-blue-400/80 font-mono">+{boostPct}%</span>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 

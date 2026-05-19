@@ -1,4 +1,4 @@
-import { CharacterDef, pickCharacterByStars, addCharacterPull } from './characters';
+import { CharacterDef, pickCharacterByStars, addCharacterPull, MAX_CHAR_COPIES } from './characters';
 
 export const PULL_COST = 100;
 export const SOFT_PITY_START = 65;
@@ -11,7 +11,10 @@ export interface PullResult {
   character: CharacterDef;
   stars: StarRating;
   isNew: boolean;
+  isBoost: boolean;
+  wasAtMax: boolean;
   dupStarsRefund: number;
+  newCopyCount: number;
 }
 
 export interface GachaState {
@@ -82,10 +85,11 @@ export function doPulls(
 
     const stars = rollStars(p4, p5);
     const character = pickCharacterByStars(stars);
-    const { isNew } = addCharacterPull(character.id);
-    const dupStarsRefund = isNew ? 0 : DUPE_REFUND;
+    const { isNew, count: newCopyCount, wasAtMax } = addCharacterPull(character.id);
+    const isBoost = !isNew && !wasAtMax;
+    const dupStarsRefund = wasAtMax ? DUPE_REFUND : 0;
     starsRefundTotal += dupStarsRefund;
-    results.push({ character, stars, isNew, dupStarsRefund });
+    results.push({ character, stars, isNew, isBoost, wasAtMax, dupStarsRefund, newCopyCount });
 
     if (stars === 5) {
       p5 = 0;

@@ -19,8 +19,10 @@ import {
   ALL_CHARACTERS,
   CharacterDef,
   loadOwnedCharacters,
-  loadActiveCharId,
-  saveActiveCharId,
+  loadActiveCharIds,
+  saveActiveCharIds,
+  getCharacterBoostMult,
+  MAX_CHAR_COPIES,
 } from '@/game/characters';
 
 const STAR_STYLES: Record<number, { label: string; color: string; glow: string; bg: string; border: string }> = {
@@ -148,14 +150,24 @@ function PullCard({ result, index }: { result: PullResult; index: number }) {
         </p>
       </div>
 
-      {!result.isNew && (
-        <div className="w-full bg-amber-950/60 border border-amber-700/50 rounded px-2 py-1 text-center">
-          <p className="text-[9px] text-amber-300 font-semibold">Duplicate! +{result.dupStarsRefund} ✦</p>
-        </div>
-      )}
       {result.isNew && (
         <div className="w-full bg-green-950/60 border border-green-700/50 rounded px-2 py-1 text-center">
           <p className="text-[9px] text-green-300 font-semibold">New!</p>
+        </div>
+      )}
+      {result.isBoost && (
+        <div className="w-full bg-blue-950/60 border border-blue-700/50 rounded px-2 py-1 text-center">
+          <p className="text-[9px] text-blue-300 font-semibold">
+            Boosted! ×{result.newCopyCount}/{MAX_CHAR_COPIES}
+          </p>
+          <p className="text-[8px] text-blue-400/70">
+            +{Math.round((getCharacterBoostMult(result.newCopyCount) - 1) * 100)}% passive
+          </p>
+        </div>
+      )}
+      {result.wasAtMax && (
+        <div className="w-full bg-amber-950/60 border border-amber-700/50 rounded px-2 py-1 text-center">
+          <p className="text-[9px] text-amber-300 font-semibold">Max copies! +{result.dupStarsRefund} ✦</p>
         </div>
       )}
     </motion.div>
@@ -254,19 +266,28 @@ function CrystalOrb({ pulling }: { pulling: boolean }) {
   );
 }
 
+const SLOT_COLORS = ['text-green-300', 'text-cyan-300', 'text-violet-300'];
+const SLOT_BADGES = ['bg-green-900/70 border-green-600/50', 'bg-cyan-900/70 border-cyan-600/50', 'bg-violet-900/70 border-violet-600/50'];
+
 function InventoryTab({
   ownedChars,
-  activeCharId,
+  activeCharIds,
   onSelect,
 }: {
   ownedChars: Record<string, number>;
-  activeCharId: string;
+  activeCharIds: string[];
   onSelect: (id: string) => void;
 }) {
   const starGroups: (3 | 4 | 5)[] = [5, 4, 3];
 
   return (
     <div className="w-full space-y-6">
+      <div className="flex items-center justify-between px-1">
+        <p className="text-[10px] text-muted-foreground/50">Select up to 3 characters. All their passives apply.</p>
+        <p className={`text-[10px] font-mono font-bold ${activeCharIds.length === 3 ? 'text-amber-400' : 'text-muted-foreground/50'}`}>
+          {activeCharIds.length}/3 active
+        </p>
+      </div>
       {starGroups.map(stars => {
         const chars = ALL_CHARACTERS.filter(c => c.stars === stars);
         const s = STAR_STYLES[stars];
@@ -278,8 +299,12 @@ function InventoryTab({
             <div className="grid grid-cols-2 gap-3">
               {chars.map(char => {
                 const owned = ownedChars[char.id] ?? 0;
-                const isActive = activeCharId === char.id;
+                const slotIndex = activeCharIds.indexOf(char.id);
+                const isActive = slotIndex !== -1;
                 const isOwned = owned > 0;
+                const boostMult = getCharacterBoostMult(owned);
+                const boostPct = Math.round((boostMult - 1) * 100);
+                const atMax = owned >= MAX_CHAR_COPIES;
                 return (
                   <motion.button
                     key={char.id}
@@ -299,13 +324,18 @@ function InventoryTab({
                     <CharacterPortrait character={char} size="sm" dimmed={!isOwned} />
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 mb-0.5">
+                      <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
                         <span className={`text-xs font-bold cinzel ${isOwned ? s.color : 'text-muted-foreground/40'}`}>
                           {char.name}
                         </span>
                         {owned > 1 && (
-                          <span className="text-[9px] bg-amber-900/60 border border-amber-700/50 text-amber-300 px-1 rounded font-mono">
-                            ×{owned}
+                          <span className={`text-[9px] border px-1 rounded font-mono ${atMax ? 'bg-amber-900/60 border-amber-700/50 text-amber-300' : 'bg-blue-900/60 border-blue-700/50 text-blue-300'}`}>
+                            ×{owned}{atMax ? ' MAX' : ''}
+                          </span>
+                        )}
+                        {boostPct > 0 && (
+                          <span className="text-[9px] bg-blue-950/60 border border-blue-700/40 text-blue-400 px-1 rounded font-mono">
+                            +{boostPct}%
                           </span>
                         )}
                       </div>
@@ -318,8 +348,8 @@ function InventoryTab({
                     </div>
 
                     {isActive && (
-                      <div className="absolute top-2 right-2 bg-green-600 rounded-full p-0.5">
-                        <Check className="w-2.5 h-2.5 text-white" />
+                      <div className={`absolute top-2 right-2 flex items-center justify-center w-5 h-5 rounded-full border ${SLOT_BADGES[slotIndex]}`}>
+                        <span className={`text-[9px] font-bold ${SLOT_COLORS[slotIndex]}`}>{slotIndex + 1}</span>
                       </div>
                     )}
                     {!isOwned && (
@@ -335,7 +365,7 @@ function InventoryTab({
         );
       })}
       <p className="text-[10px] text-muted-foreground/40 text-center">
-        Duplicate characters refund {DUPE_REFUND} ✦ Quartz Stars
+        Duplicate characters up to ×{MAX_CHAR_COPIES} boost passives (+2% each). At max copies, get {DUPE_REFUND} ✦ refund instead.
       </p>
     </div>
   );
@@ -346,7 +376,7 @@ export default function GachaScreen() {
   const [tab, setTab] = useState<'summon' | 'inventory'>('summon');
   const [gachaState, setGachaState] = useState<GachaState>(loadGachaState);
   const [ownedChars, setOwnedChars] = useState<Record<string, number>>({});
-  const [activeCharId, setActiveCharId] = useState('');
+  const [activeCharIds, setActiveCharIds] = useState<string[]>([]);
   const [pulling, setPulling] = useState(false);
   const [results, setResults] = useState<PullResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -354,15 +384,22 @@ export default function GachaScreen() {
   useEffect(() => {
     setGachaState(loadGachaState());
     setOwnedChars(loadOwnedCharacters());
-    setActiveCharId(loadActiveCharId());
+    setActiveCharIds(loadActiveCharIds());
   }, []);
 
   const rates = getRatesAtCurrentPity(gachaState.pity5Counter);
 
   function handleSelectChar(id: string) {
-    const newId = activeCharId === id ? '' : id;
-    saveActiveCharId(newId);
-    setActiveCharId(newId);
+    let newIds: string[];
+    if (activeCharIds.includes(id)) {
+      newIds = activeCharIds.filter(x => x !== id);
+    } else if (activeCharIds.length < 3) {
+      newIds = [...activeCharIds, id];
+    } else {
+      newIds = [...activeCharIds.slice(1), id];
+    }
+    saveActiveCharIds(newIds);
+    setActiveCharIds(newIds);
   }
 
   async function handlePull(count: 1 | 10) {
@@ -390,7 +427,7 @@ export default function GachaScreen() {
   const highestStar = results ? Math.max(...results.map(r => r.stars)) : 0;
   const resultStyle = STAR_STYLES[highestStar] ?? STAR_STYLES[3];
 
-  const activeChar = ALL_CHARACTERS.find(c => c.id === activeCharId);
+  const activeChars = ALL_CHARACTERS.filter(c => activeCharIds.includes(c.id));
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center relative overflow-hidden select-none">
@@ -437,30 +474,41 @@ export default function GachaScreen() {
 
         {tab === 'summon' && (
           <>
-            {/* Active character banner */}
-            {activeChar && (
+            {/* Active characters banner */}
+            {activeChars.length > 0 && (
               <motion.div
-                className={`w-full flex items-center gap-3 p-3 rounded-xl border ${STAR_STYLES[activeChar.stars].border} ${STAR_STYLES[activeChar.stars].bg}`}
+                className="w-full space-y-2"
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <CharacterPortrait character={activeChar} size="sm" />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className={`cinzel font-bold text-sm ${STAR_STYLES[activeChar.stars].color}`}>
-                      {activeChar.name}
-                    </span>
-                    <span className={`text-xs ${STAR_STYLES[activeChar.stars].color}`}>
-                      {'★'.repeat(activeChar.stars)}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground/60">{activeChar.title}</span>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground/70 leading-snug mt-0.5">{activeChar.passiveText}</p>
-                </div>
-                <div className="flex-shrink-0">
-                  <div className="bg-green-700/40 border border-green-600/50 rounded-full px-2 py-0.5">
-                    <span className="text-[9px] text-green-300 font-semibold">ACTIVE</span>
-                  </div>
+                <p className="text-[10px] font-mono tracking-widest text-muted-foreground/50 uppercase">Active Characters</p>
+                <div className="flex gap-2 flex-wrap">
+                  {activeChars.map((char, idx) => {
+                    const copies = ownedChars[char.id] ?? 1;
+                    const boostPct = Math.round((getCharacterBoostMult(copies) - 1) * 100);
+                    return (
+                      <motion.div
+                        key={char.id}
+                        className={`flex items-center gap-2 p-2 rounded-lg border flex-1 min-w-0 ${STAR_STYLES[char.stars].border} ${STAR_STYLES[char.stars].bg}`}
+                        style={{ boxShadow: STAR_STYLES[char.stars].glow }}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: idx * 0.05 }}
+                      >
+                        <CharacterPortrait character={char} size="sm" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`cinzel font-bold text-xs ${STAR_STYLES[char.stars].color}`}>{char.name}</span>
+                            <span className={`text-[9px] font-mono border rounded px-1 ${SLOT_BADGES[idx]} ${SLOT_COLORS[idx]}`}>#{idx + 1}</span>
+                            {boostPct > 0 && (
+                              <span className="text-[9px] text-blue-400 font-mono">+{boostPct}%</span>
+                            )}
+                          </div>
+                          <p className="text-[9px] text-muted-foreground/60 leading-snug truncate">{char.passiveText}</p>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
                 </div>
               </motion.div>
             )}
@@ -617,16 +665,11 @@ export default function GachaScreen() {
                 <p className="text-muted-foreground/30 text-xs">Head to the Summon tab and do some pulls!</p>
               </div>
             ) : (
-              <>
-                <p className="text-xs text-muted-foreground/50 mb-4 text-center">
-                  Select a character to activate their passive bonus for all your runs.
-                </p>
-                <InventoryTab
-                  ownedChars={ownedChars}
-                  activeCharId={activeCharId}
-                  onSelect={handleSelectChar}
-                />
-              </>
+              <InventoryTab
+                ownedChars={ownedChars}
+                activeCharIds={activeCharIds}
+                onSelect={handleSelectChar}
+              />
             )}
           </motion.div>
         )}
@@ -681,14 +724,24 @@ export default function GachaScreen() {
                 ))}
               </div>
 
-              {results.some(r => !r.isNew) && (
+              {results.some(r => r.wasAtMax) && (
                 <motion.p
                   className="text-amber-300/80 text-xs font-semibold"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.5 }}
                 >
-                  Duplicates refunded: +{results.reduce((s, r) => s + r.dupStarsRefund, 0)} ✦ Quartz Stars
+                  Max copies refunded: +{results.reduce((s, r) => s + r.dupStarsRefund, 0)} ✦ Quartz Stars
+                </motion.p>
+              )}
+              {results.some(r => r.isBoost) && (
+                <motion.p
+                  className="text-blue-300/80 text-xs font-semibold"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.5 }}
+                >
+                  Duplicates boosted passive strength!
                 </motion.p>
               )}
 

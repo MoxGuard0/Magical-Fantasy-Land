@@ -24,6 +24,14 @@ export interface CharacterDef {
   portraitIcon: string;
 }
 
+export const MAX_CHAR_COPIES = 12;
+export const CHAR_BOOST_PER_COPY = 0.02;
+
+export function getCharacterBoostMult(copies: number): number {
+  const extra = Math.max(0, Math.min(copies - 1, MAX_CHAR_COPIES - 1));
+  return 1 + extra * CHAR_BOOST_PER_COPY;
+}
+
 export const CHARACTER_DATABASE: Record<string, CharacterDef> = {
   kira: {
     id: 'kira',
@@ -160,26 +168,49 @@ export function saveOwnedCharacters(owned: Record<string, number>): void {
   localStorage.setItem('darkRealm_ownedChars', JSON.stringify(owned));
 }
 
+export function loadActiveCharIds(): string[] {
+  try {
+    const stored = localStorage.getItem('darkRealm_activeChars');
+    if (stored) return JSON.parse(stored);
+    const legacy = localStorage.getItem('darkRealm_activeChar');
+    if (legacy) return [legacy];
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveActiveCharIds(ids: string[]): void {
+  localStorage.setItem('darkRealm_activeChars', JSON.stringify(ids.slice(0, 3)));
+}
+
+export function getActiveCharacters(): CharacterDef[] {
+  const ids = loadActiveCharIds();
+  return ids.map(id => CHARACTER_DATABASE[id]).filter(Boolean) as CharacterDef[];
+}
+
 export function loadActiveCharId(): string {
-  return localStorage.getItem('darkRealm_activeChar') ?? '';
+  return loadActiveCharIds()[0] ?? '';
 }
 
 export function saveActiveCharId(id: string): void {
-  localStorage.setItem('darkRealm_activeChar', id);
+  saveActiveCharIds(id ? [id] : []);
 }
 
 export function getActiveCharacter(): CharacterDef | null {
-  const id = loadActiveCharId();
-  if (!id) return null;
-  return CHARACTER_DATABASE[id] ?? null;
+  return getActiveCharacters()[0] ?? null;
 }
 
-export function addCharacterPull(charId: string): { isNew: boolean; count: number } {
+export function addCharacterPull(charId: string): { isNew: boolean; count: number; wasAtMax: boolean } {
   const owned = loadOwnedCharacters();
   const isNew = !owned[charId];
-  owned[charId] = (owned[charId] ?? 0) + 1;
-  saveOwnedCharacters(owned);
-  return { isNew, count: owned[charId] };
+  const prevCount = owned[charId] ?? 0;
+  const wasAtMax = prevCount >= MAX_CHAR_COPIES;
+  if (!wasAtMax) {
+    owned[charId] = prevCount + 1;
+    saveOwnedCharacters(owned);
+  }
+  return { isNew, count: wasAtMax ? prevCount : owned[charId], wasAtMax };
 }
 
 export function pickCharacterByStars(stars: 3 | 4 | 5): CharacterDef {
@@ -190,43 +221,44 @@ export function pickCharacterByStars(stars: 3 | 4 | 5): CharacterDef {
 export function applyCharacterPassive(
   card: import('./types').CardInstance,
   passive: CharacterPassiveEffect,
-  allPlayerSlots: (import('./types').CardInstance | null)[]
+  allPlayerSlots: (import('./types').CardInstance | null)[],
+  boostMult: number = 1.0
 ): void {
   let attackMult = 1.0;
 
   if (passive.elementalAttackPct && card.element) {
-    const pct = passive.elementalAttackPct[card.element] ?? 0;
+    const pct = (passive.elementalAttackPct[card.element] ?? 0) * boostMult;
     attackMult *= (1 + pct);
   }
 
   if (passive.globalAttackPct) {
-    attackMult *= (1 + passive.globalAttackPct);
+    attackMult *= (1 + passive.globalAttackPct * boostMult);
   }
 
   if (passive.perLegendaryElemPct && card.element) {
     const { elements, pct } = passive.perLegendaryElemPct;
     if (elements.includes(card.element)) {
       const legendaryCount = allPlayerSlots.filter(c => c?.rarity === 'Legendary').length;
-      attackMult *= (1 + pct * legendaryCount);
+      attackMult *= (1 + pct * boostMult * legendaryCount);
     }
   }
 
-  card.characterAttackMult = attackMult;
+  card.characterAttackMult = (card.characterAttackMult ?? 1.0) * attackMult;
 
   if (passive.globalCritBonus) {
-    card.permanentCritBonus = (card.permanentCritBonus ?? 0) + passive.globalCritBonus;
+    card.permanentCritBonus = (card.permanentCritBonus ?? 0) + passive.globalCritBonus * boostMult;
   }
 
   if (passive.globalDodgePct) {
-    card.permanentDodgeChance = (card.permanentDodgeChance ?? 0) + passive.globalDodgePct;
+    card.permanentDodgeChance = (card.permanentDodgeChance ?? 0) + passive.globalDodgePct * boostMult;
   }
 
   if (passive.globalDRFlat) {
-    card.permanentDamageReduction = (card.permanentDamageReduction ?? 0) + passive.globalDRFlat;
+    card.permanentDamageReduction = (card.permanentDamageReduction ?? 0) + passive.globalDRFlat * boostMult;
   }
 
   if (passive.earthBonusDR && card.element === 'Earth') {
-    card.permanentDamageReduction = (card.permanentDamageReduction ?? 0) + passive.earthBonusDR;
+    card.permanentDamageReduction = (card.permanentDamageReduction ?? 0) + passive.earthBonusDR * boostMult;
   }
 
   if (passive.doubleCritElements && card.element && passive.doubleCritElements.includes(card.element)) {
