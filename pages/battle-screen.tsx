@@ -908,11 +908,11 @@ export default function BattleScreen() {
         </div>
 
         {/* Battle log */}
-        <div className="w-64 flex flex-col border-l border-border bg-card/40">
-          <div className="px-3 py-2 border-b border-border">
+        <div className="w-64 flex flex-col border-l border-border bg-card/40 max-h-[75vh] sticky top-0">
+          <div className="px-3 py-2 border-b border-border flex-shrink-0">
             <p className="text-xs font-mono text-muted-foreground tracking-widest uppercase">Battle Log</p>
           </div>
-          <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5">
+          <div className="overflow-y-auto px-3 py-2 space-y-1.5 min-h-0 flex-1">
             {logs.length === 0 && (
               <p className="text-muted-foreground/40 text-xs italic">No events yet...</p>
             )}
