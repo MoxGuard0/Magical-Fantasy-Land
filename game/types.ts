@@ -35,6 +35,10 @@ export interface CardInstance {
   permanentDodgeChance: number;
   permanentDamageReduction: number;
   permanentAttackBonus: number;
+  permanentCritBonus: number;
+  characterAttackMult: number;
+  characterDoubleCrit: boolean;
+  damageTakenMult: number;
 }
 
 export interface LogEntry {

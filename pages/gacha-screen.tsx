@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Sparkles } from 'lucide-react';
+import { ArrowLeft, Sparkles, Check, Users } from 'lucide-react';
 import {
   loadGachaState,
   saveGachaState,
@@ -13,10 +13,16 @@ import {
   SOFT_PITY_START,
   PullResult,
   GachaState,
+  DUPE_REFUND,
 } from '@/game/gacha';
-import { CardDef } from '@/game/types';
+import {
+  ALL_CHARACTERS,
+  CharacterDef,
+  loadOwnedCharacters,
+  loadActiveCharId,
+  saveActiveCharId,
+} from '@/game/characters';
 
-// --- Star display ---
 const STAR_STYLES: Record<number, { label: string; color: string; glow: string; bg: string; border: string }> = {
   3: {
     label: '3★',
@@ -60,13 +66,44 @@ function StarRow({ stars }: { stars: number }) {
   );
 }
 
-// --- Single pull result card ---
+function CharacterPortrait({
+  character,
+  size = 'md',
+  dimmed = false,
+}: {
+  character: CharacterDef;
+  size?: 'sm' | 'md' | 'lg';
+  dimmed?: boolean;
+}) {
+  const sizeClass = size === 'sm' ? 'w-12 h-14' : size === 'lg' ? 'w-24 h-28' : 'w-16 h-20';
+  return (
+    <div
+      className={`relative ${sizeClass} rounded-lg overflow-hidden flex-shrink-0 ${dimmed ? 'opacity-30 grayscale' : ''}`}
+    >
+      <img
+        src={`/char-art/${character.id}.png`}
+        alt={character.name}
+        className="w-full h-full object-cover"
+        onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+      />
+      <div className={`absolute inset-0 bg-gradient-to-b ${character.portraitGradient} flex items-center justify-center`}
+        style={{ zIndex: -1 }}
+      />
+      <div className={`absolute inset-0 bg-gradient-to-b ${character.portraitGradient} flex items-center justify-center`}>
+        <span className={size === 'sm' ? 'text-2xl' : size === 'lg' ? 'text-4xl' : 'text-3xl'}>
+          {character.portraitIcon}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function PullCard({ result, index }: { result: PullResult; index: number }) {
   const s = STAR_STYLES[result.stars];
   return (
     <motion.div
-      className={`relative rounded-xl border-2 ${s.border} ${s.bg} overflow-hidden flex flex-col items-center gap-2 p-4`}
-      style={{ boxShadow: s.glow, width: '160px', minHeight: '220px' }}
+      className={`relative rounded-xl border-2 ${s.border} ${s.bg} overflow-hidden flex flex-col items-center gap-2 p-3`}
+      style={{ boxShadow: s.glow, width: '150px', minHeight: '240px' }}
       initial={{ opacity: 0, scale: 0.5, y: 40 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ delay: index * 0.07, type: 'spring', stiffness: 280, damping: 20 }}
@@ -76,9 +113,7 @@ function PullCard({ result, index }: { result: PullResult; index: number }) {
           className="absolute inset-0 pointer-events-none"
           animate={{ opacity: [0.4, 0.8, 0.4] }}
           transition={{ duration: 1.5, repeat: Infinity }}
-          style={{
-            background: 'radial-gradient(ellipse at center, rgba(245,158,11,0.2) 0%, transparent 70%)',
-          }}
+          style={{ background: 'radial-gradient(ellipse at center, rgba(245,158,11,0.2) 0%, transparent 70%)' }}
         />
       )}
       {result.stars === 4 && (
@@ -86,34 +121,47 @@ function PullCard({ result, index }: { result: PullResult; index: number }) {
           className="absolute inset-0 pointer-events-none"
           animate={{ opacity: [0.3, 0.6, 0.3] }}
           transition={{ duration: 2, repeat: Infinity }}
-          style={{
-            background: 'radial-gradient(ellipse at center, rgba(168,85,247,0.15) 0%, transparent 70%)',
-          }}
+          style={{ background: 'radial-gradient(ellipse at center, rgba(168,85,247,0.15) 0%, transparent 70%)' }}
         />
       )}
+
       <StarRow stars={result.stars} />
-      <div className="w-full rounded-md overflow-hidden" style={{ height: '80px' }}>
+
+      <div className={`w-20 h-24 rounded-lg overflow-hidden bg-gradient-to-b ${result.character.portraitGradient} flex items-center justify-center`}>
         <img
-          src={`/card-art/${result.card.id}.png`}
-          alt={result.card.name}
+          src={`/char-art/${result.character.id}.png`}
+          alt={result.character.name}
           className="w-full h-full object-cover"
-          onError={e => { (e.currentTarget as HTMLImageElement).src = '/card-art/placeholder.svg'; }}
+          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
         />
+        <span className="text-4xl absolute">{result.character.portraitIcon}</span>
       </div>
-      <p className={`cinzel font-bold text-[11px] text-center leading-tight ${s.color}`}>
-        {result.card.name}
-      </p>
-      <p className="text-[9px] text-muted-foreground/70 text-center">{result.card.rarity}</p>
-      <div className="w-full border-t border-white/10 pt-1.5">
-        <p className="text-[9px] text-orange-300/80 text-center leading-snug line-clamp-2">
-          {result.card.attackText}
+
+      <div className="text-center">
+        <p className={`cinzel font-bold text-[12px] leading-tight ${s.color}`}>{result.character.name}</p>
+        <p className="text-[9px] text-muted-foreground/70">{result.character.title}</p>
+      </div>
+
+      <div className="w-full border-t border-white/10 pt-1.5 flex-1">
+        <p className="text-[9px] text-muted-foreground/80 text-center leading-snug line-clamp-3">
+          {result.character.passiveText}
         </p>
       </div>
+
+      {!result.isNew && (
+        <div className="w-full bg-amber-950/60 border border-amber-700/50 rounded px-2 py-1 text-center">
+          <p className="text-[9px] text-amber-300 font-semibold">Duplicate! +{result.dupStarsRefund} ✦</p>
+        </div>
+      )}
+      {result.isNew && (
+        <div className="w-full bg-green-950/60 border border-green-700/50 rounded px-2 py-1 text-center">
+          <p className="text-[9px] text-green-300 font-semibold">New!</p>
+        </div>
+      )}
     </motion.div>
   );
 }
 
-// --- Pity progress bar ---
 function PityBar({
   label,
   current,
@@ -131,7 +179,6 @@ function PityBar({
 }) {
   const pct = Math.min((current / max) * 100, 100);
   const softPct = softStart ? (softStart / max) * 100 : undefined;
-
   return (
     <div className="w-full space-y-1.5">
       <div className="flex items-center justify-between">
@@ -163,28 +210,23 @@ function PityBar({
   );
 }
 
-// --- Spinning crystal animation ---
 function CrystalOrb({ pulling }: { pulling: boolean }) {
   return (
     <motion.div
-      className="relative w-32 h-32 flex items-center justify-center"
+      className="relative w-28 h-28 flex items-center justify-center"
       animate={pulling ? { rotate: 360 } : { rotate: 0 }}
       transition={pulling ? { duration: 0.8, repeat: Infinity, ease: 'linear' } : { duration: 0.3 }}
     >
       <motion.div
         className="absolute inset-0 rounded-full"
-        style={{
-          background: 'radial-gradient(circle, rgba(139,92,246,0.6) 0%, rgba(245,158,11,0.2) 50%, transparent 70%)',
-        }}
-        animate={
-          pulling
-            ? { scale: [1, 1.3, 1], opacity: [0.7, 1, 0.7] }
-            : { scale: [1, 1.05, 1], opacity: [0.5, 0.8, 0.5] }
-        }
+        style={{ background: 'radial-gradient(circle, rgba(139,92,246,0.6) 0%, rgba(245,158,11,0.2) 50%, transparent 70%)' }}
+        animate={pulling
+          ? { scale: [1, 1.3, 1], opacity: [0.7, 1, 0.7] }
+          : { scale: [1, 1.05, 1], opacity: [0.5, 0.8, 0.5] }}
         transition={{ duration: pulling ? 0.6 : 3, repeat: Infinity, ease: 'easeInOut' }}
       />
       <motion.div
-        className="text-6xl select-none"
+        className="text-5xl select-none"
         animate={pulling ? { scale: [1, 1.2, 0.9, 1.1, 1] } : { y: [0, -4, 0] }}
         transition={{ duration: pulling ? 0.5 : 2.5, repeat: Infinity, ease: 'easeInOut' }}
       >
@@ -198,8 +240,8 @@ function CrystalOrb({ pulling }: { pulling: boolean }) {
               className="absolute w-1.5 h-1.5 rounded-full bg-amber-400"
               style={{ top: '50%', left: '50%' }}
               animate={{
-                x: Math.cos((i / 6) * Math.PI * 2) * 60,
-                y: Math.sin((i / 6) * Math.PI * 2) * 60,
+                x: Math.cos((i / 6) * Math.PI * 2) * 55,
+                y: Math.sin((i / 6) * Math.PI * 2) * 55,
                 opacity: [1, 0],
                 scale: [1, 0.3],
               }}
@@ -212,19 +254,116 @@ function CrystalOrb({ pulling }: { pulling: boolean }) {
   );
 }
 
-// --- Main GachaScreen ---
+function InventoryTab({
+  ownedChars,
+  activeCharId,
+  onSelect,
+}: {
+  ownedChars: Record<string, number>;
+  activeCharId: string;
+  onSelect: (id: string) => void;
+}) {
+  const starGroups: (3 | 4 | 5)[] = [5, 4, 3];
+
+  return (
+    <div className="w-full space-y-6">
+      {starGroups.map(stars => {
+        const chars = ALL_CHARACTERS.filter(c => c.stars === stars);
+        const s = STAR_STYLES[stars];
+        return (
+          <div key={stars}>
+            <p className={`text-xs font-mono tracking-widest uppercase mb-3 ${s.color}`}>
+              {stars}★ Characters
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {chars.map(char => {
+                const owned = ownedChars[char.id] ?? 0;
+                const isActive = activeCharId === char.id;
+                const isOwned = owned > 0;
+                return (
+                  <motion.button
+                    key={char.id}
+                    onClick={() => isOwned && onSelect(char.id)}
+                    disabled={!isOwned}
+                    className={`relative flex items-start gap-3 p-3 rounded-xl border-2 text-left transition-all
+                      ${isActive
+                        ? `${s.border} ${s.bg}`
+                        : isOwned
+                          ? 'border-border bg-card/60 hover:border-border/80 hover:bg-card/80'
+                          : 'border-border/30 bg-card/20 cursor-not-allowed'
+                      }`}
+                    style={isActive ? { boxShadow: s.glow } : {}}
+                    whileHover={isOwned ? { scale: 1.02 } : {}}
+                    whileTap={isOwned ? { scale: 0.98 } : {}}
+                  >
+                    <CharacterPortrait character={char} size="sm" dimmed={!isOwned} />
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className={`text-xs font-bold cinzel ${isOwned ? s.color : 'text-muted-foreground/40'}`}>
+                          {char.name}
+                        </span>
+                        {owned > 1 && (
+                          <span className="text-[9px] bg-amber-900/60 border border-amber-700/50 text-amber-300 px-1 rounded font-mono">
+                            ×{owned}
+                          </span>
+                        )}
+                      </div>
+                      <p className={`text-[9px] mb-1 ${isOwned ? 'text-muted-foreground/60' : 'text-muted-foreground/25'}`}>
+                        {char.title}
+                      </p>
+                      <p className={`text-[9px] leading-snug line-clamp-2 ${isOwned ? 'text-muted-foreground/80' : 'text-muted-foreground/20'}`}>
+                        {char.passiveText}
+                      </p>
+                    </div>
+
+                    {isActive && (
+                      <div className="absolute top-2 right-2 bg-green-600 rounded-full p-0.5">
+                        <Check className="w-2.5 h-2.5 text-white" />
+                      </div>
+                    )}
+                    {!isOwned && (
+                      <div className="absolute inset-0 flex items-center justify-center rounded-xl">
+                        <span className="text-[10px] text-muted-foreground/30 font-mono tracking-widest">NOT OBTAINED</span>
+                      </div>
+                    )}
+                  </motion.button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+      <p className="text-[10px] text-muted-foreground/40 text-center">
+        Duplicate characters refund {DUPE_REFUND} ✦ Quartz Stars
+      </p>
+    </div>
+  );
+}
+
 export default function GachaScreen() {
   const [, setLocation] = useLocation();
+  const [tab, setTab] = useState<'summon' | 'inventory'>('summon');
   const [gachaState, setGachaState] = useState<GachaState>(loadGachaState);
+  const [ownedChars, setOwnedChars] = useState<Record<string, number>>({});
+  const [activeCharId, setActiveCharId] = useState('');
   const [pulling, setPulling] = useState(false);
   const [results, setResults] = useState<PullResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setGachaState(loadGachaState());
+    setOwnedChars(loadOwnedCharacters());
+    setActiveCharId(loadActiveCharId());
   }, []);
 
   const rates = getRatesAtCurrentPity(gachaState.pity5Counter);
+
+  function handleSelectChar(id: string) {
+    const newId = activeCharId === id ? '' : id;
+    saveActiveCharId(newId);
+    setActiveCharId(newId);
+  }
 
   async function handlePull(count: 1 | 10) {
     if (pulling) return;
@@ -240,6 +379,7 @@ export default function GachaScreen() {
     const { results: res, newState } = doPulls(gachaState, count);
     saveGachaState(newState);
     setGachaState(newState);
+    setOwnedChars(loadOwnedCharacters());
     setResults(res);
     setPulling(false);
   }
@@ -250,14 +390,15 @@ export default function GachaScreen() {
   const highestStar = results ? Math.max(...results.map(r => r.stars)) : 0;
   const resultStyle = STAR_STYLES[highestStar] ?? STAR_STYLES[3];
 
+  const activeChar = ALL_CHARACTERS.find(c => c.id === activeCharId);
+
   return (
     <div className="min-h-screen bg-background flex flex-col items-center relative overflow-hidden select-none">
-      {/* Background */}
       <div className="absolute inset-0 bg-gradient-to-b from-purple-950/30 via-background to-background pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.15)_0%,transparent_60%)] pointer-events-none" />
 
       {/* Header */}
-      <div className="relative z-10 w-full flex items-center justify-between px-6 py-4 border-b border-border bg-card/40 backdrop-blur-sm">
+      <div className="relative z-10 w-full flex items-center justify-between px-6 py-3 border-b border-border bg-card/40 backdrop-blur-sm">
         <button
           onClick={() => setLocation('/')}
           className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors text-sm"
@@ -274,145 +415,221 @@ export default function GachaScreen() {
         </div>
       </div>
 
-      <div className="relative z-10 w-full max-w-3xl flex flex-col items-center gap-6 px-4 py-6">
+      {/* Tabs */}
+      <div className="relative z-10 w-full flex border-b border-border">
+        {(['summon', 'inventory'] as const).map(t => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-semibold transition-all
+              ${tab === t
+                ? 'text-foreground border-b-2 border-purple-400 bg-card/30'
+                : 'text-muted-foreground hover:text-foreground/70'
+              }`}
+          >
+            {t === 'summon' ? <Sparkles className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
+            {t === 'summon' ? 'Summon' : `Inventory (${Object.keys(ownedChars).filter(k => ownedChars[k] > 0).length}/${ALL_CHARACTERS.length})`}
+          </button>
+        ))}
+      </div>
 
-        {/* Crystal + pull buttons */}
-        <motion.div
-          className="flex flex-col items-center gap-5"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <CrystalOrb pulling={pulling} />
+      <div className="relative z-10 w-full max-w-2xl flex flex-col items-center gap-5 px-4 py-5">
 
-          <div className="flex gap-3">
-            <motion.button
-              onClick={() => handlePull(1)}
-              disabled={!canPull1 || pulling}
-              className="px-6 py-2.5 bg-purple-700 hover:bg-purple-600 disabled:opacity-40 disabled:cursor-not-allowed
-                         text-white cinzel font-bold rounded-lg border border-purple-500/40 text-sm transition-all"
-              style={{ boxShadow: canPull1 ? '0 0 20px rgba(139,92,246,0.4)' : 'none' }}
-              whileHover={canPull1 ? { scale: 1.04 } : {}}
-              whileTap={canPull1 ? { scale: 0.96 } : {}}
-            >
-              <span className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5" />
-                Pull × 1
-                <span className="text-amber-300 text-xs">({PULL_COST} ✦)</span>
-              </span>
-            </motion.button>
+        {tab === 'summon' && (
+          <>
+            {/* Active character banner */}
+            {activeChar && (
+              <motion.div
+                className={`w-full flex items-center gap-3 p-3 rounded-xl border ${STAR_STYLES[activeChar.stars].border} ${STAR_STYLES[activeChar.stars].bg}`}
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <CharacterPortrait character={activeChar} size="sm" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`cinzel font-bold text-sm ${STAR_STYLES[activeChar.stars].color}`}>
+                      {activeChar.name}
+                    </span>
+                    <span className={`text-xs ${STAR_STYLES[activeChar.stars].color}`}>
+                      {'★'.repeat(activeChar.stars)}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground/60">{activeChar.title}</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground/70 leading-snug mt-0.5">{activeChar.passiveText}</p>
+                </div>
+                <div className="flex-shrink-0">
+                  <div className="bg-green-700/40 border border-green-600/50 rounded-full px-2 py-0.5">
+                    <span className="text-[9px] text-green-300 font-semibold">ACTIVE</span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
 
-            <motion.button
-              onClick={() => handlePull(10)}
-              disabled={!canPull10 || pulling}
-              className="px-6 py-2.5 bg-amber-800/80 hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed
-                         text-white cinzel font-bold rounded-lg border border-amber-600/40 text-sm transition-all"
-              style={{ boxShadow: canPull10 ? '0 0 20px rgba(245,158,11,0.35)' : 'none' }}
-              whileHover={canPull10 ? { scale: 1.04 } : {}}
-              whileTap={canPull10 ? { scale: 0.96 } : {}}
-            >
-              <span className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5" />
-                Pull × 10
-                <span className="text-amber-300 text-xs">({PULL_COST * 10} ✦)</span>
-              </span>
-            </motion.button>
-          </div>
-
-          {error && (
-            <motion.p
-              className="text-red-400 text-sm font-semibold"
-              initial={{ opacity: 0, y: -4 }}
+            {/* Crystal + pull buttons */}
+            <motion.div
+              className="flex flex-col items-center gap-4"
+              initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
             >
-              {error}
-            </motion.p>
-          )}
+              <CrystalOrb pulling={pulling} />
 
-          {pulling && (
-            <motion.p
-              className="text-purple-300/80 text-sm font-mono tracking-widest uppercase animate-pulse"
+              <div className="flex gap-3">
+                <motion.button
+                  onClick={() => handlePull(1)}
+                  disabled={!canPull1 || pulling}
+                  className="px-6 py-2.5 bg-purple-700 hover:bg-purple-600 disabled:opacity-40 disabled:cursor-not-allowed
+                             text-white cinzel font-bold rounded-lg border border-purple-500/40 text-sm transition-all"
+                  style={{ boxShadow: canPull1 ? '0 0 20px rgba(139,92,246,0.4)' : 'none' }}
+                  whileHover={canPull1 ? { scale: 1.04 } : {}}
+                  whileTap={canPull1 ? { scale: 0.96 } : {}}
+                >
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Pull × 1
+                    <span className="text-amber-300 text-xs">({PULL_COST} ✦)</span>
+                  </span>
+                </motion.button>
+
+                <motion.button
+                  onClick={() => handlePull(10)}
+                  disabled={!canPull10 || pulling}
+                  className="px-6 py-2.5 bg-amber-800/80 hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed
+                             text-white cinzel font-bold rounded-lg border border-amber-600/40 text-sm transition-all"
+                  style={{ boxShadow: canPull10 ? '0 0 20px rgba(245,158,11,0.35)' : 'none' }}
+                  whileHover={canPull10 ? { scale: 1.04 } : {}}
+                  whileTap={canPull10 ? { scale: 0.96 } : {}}
+                >
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Pull × 10
+                    <span className="text-amber-300 text-xs">({PULL_COST * 10} ✦)</span>
+                  </span>
+                </motion.button>
+              </div>
+
+              {error && (
+                <motion.p
+                  className="text-red-400 text-sm font-semibold"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  {error}
+                </motion.p>
+              )}
+
+              {pulling && (
+                <motion.p
+                  className="text-purple-300/80 text-sm font-mono tracking-widest uppercase animate-pulse"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                >
+                  Summoning...
+                </motion.p>
+              )}
+            </motion.div>
+
+            {/* Pity trackers */}
+            <motion.div
+              className="w-full bg-card/60 border border-border rounded-xl p-4 space-y-4"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25 }}
+            >
+              <p className="text-xs font-mono tracking-widest text-muted-foreground uppercase">Pity Progress</p>
+              <PityBar
+                label="4★ Guaranteed"
+                current={gachaState.pity4Counter}
+                max={HARD_PITY_4}
+                color="text-purple-400"
+                guaranteeLabel={`${HARD_PITY_4 - gachaState.pity4Counter} pulls away`}
+              />
+              <PityBar
+                label="5★ Guaranteed"
+                current={gachaState.pity5Counter}
+                max={HARD_PITY_5}
+                softStart={SOFT_PITY_START}
+                color="text-amber-400"
+                guaranteeLabel={`${HARD_PITY_5 - gachaState.pity5Counter} pulls away`}
+              />
+            </motion.div>
+
+            {/* Rates */}
+            <motion.div
+              className="w-full bg-card/40 border border-border/60 rounded-xl p-4"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
+              transition={{ delay: 0.35 }}
             >
-              Summoning...
-            </motion.p>
-          )}
-        </motion.div>
-
-        {/* Pity trackers */}
-        <motion.div
-          className="w-full bg-card/60 border border-border rounded-xl p-5 space-y-4"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-        >
-          <p className="text-xs font-mono tracking-widest text-muted-foreground uppercase">Pity Progress</p>
-          <PityBar
-            label="4★ Guaranteed"
-            current={gachaState.pity4Counter}
-            max={HARD_PITY_4}
-            color="text-purple-400"
-            guaranteeLabel={`${HARD_PITY_4 - gachaState.pity4Counter} pulls away`}
-          />
-          <PityBar
-            label="5★ Guaranteed"
-            current={gachaState.pity5Counter}
-            max={HARD_PITY_5}
-            softStart={SOFT_PITY_START}
-            color="text-amber-400"
-            guaranteeLabel={`${HARD_PITY_5 - gachaState.pity5Counter} pulls away`}
-          />
-        </motion.div>
-
-        {/* Current rates */}
-        <motion.div
-          className="w-full bg-card/40 border border-border/60 rounded-xl p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.35 }}
-        >
-          <p className="text-xs font-mono tracking-widest text-muted-foreground uppercase mb-3">Current Rates</p>
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { label: '3★', rate: rates.rate3, color: 'text-yellow-300', barColor: 'bg-yellow-500/60' },
-              { label: '4★', rate: rates.rate4, color: 'text-purple-300', barColor: 'bg-purple-500' },
-              { label: '5★', rate: rates.rate5, color: 'text-amber-300', barColor: 'bg-amber-500' },
-            ].map(r => (
-              <div key={r.label} className="flex flex-col items-center gap-1.5">
-                <span className={`text-xs font-bold ${r.color}`}>{r.label}</span>
-                <span className={`text-sm font-mono font-bold ${r.color}`}>
-                  {(r.rate * 100).toFixed(1)}%
-                </span>
-                <div className="w-full h-1 bg-muted/40 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${r.barColor}`}
-                    style={{ width: `${Math.min(r.rate * 100 * 3, 100)}%` }}
-                  />
-                </div>
+              <p className="text-xs font-mono tracking-widest text-muted-foreground uppercase mb-3">Current Rates</p>
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { label: '3★', rate: rates.rate3, color: 'text-yellow-300', barColor: 'bg-yellow-500/60' },
+                  { label: '4★', rate: rates.rate4, color: 'text-purple-300', barColor: 'bg-purple-500' },
+                  { label: '5★', rate: rates.rate5, color: 'text-amber-300', barColor: 'bg-amber-500' },
+                ].map(r => (
+                  <div key={r.label} className="flex flex-col items-center gap-1.5">
+                    <span className={`text-xs font-bold ${r.color}`}>{r.label}</span>
+                    <span className={`text-sm font-mono font-bold ${r.color}`}>
+                      {(r.rate * 100).toFixed(1)}%
+                    </span>
+                    <div className="w-full h-1 bg-muted/40 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${r.barColor}`}
+                        style={{ width: `${Math.min(r.rate * 100 * 3, 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          {rates.inSoftPity && (
-            <motion.p
-              className="text-amber-400/90 text-[11px] font-semibold text-center mt-3"
-              animate={{ opacity: [0.7, 1, 0.7] }}
-              transition={{ duration: 1.5, repeat: Infinity }}
-            >
-              ✦ Soft pity active — 5★ chance has increased
-            </motion.p>
-          )}
-        </motion.div>
+              {rates.inSoftPity && (
+                <motion.p
+                  className="text-amber-400/90 text-[11px] font-semibold text-center mt-3"
+                  animate={{ opacity: [0.7, 1, 0.7] }}
+                  transition={{ duration: 1.5, repeat: Infinity }}
+                >
+                  ✦ Soft pity active — 5★ chance has increased
+                </motion.p>
+              )}
+            </motion.div>
 
-        {/* Earn stars hint */}
-        <motion.p
-          className="text-muted-foreground/40 text-xs text-center"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-        >
-          Earn ✦ Quartz Stars by clearing waves in battle. Higher waves give exponentially more stars.
-        </motion.p>
+            <motion.p
+              className="text-muted-foreground/40 text-xs text-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+            >
+              Earn ✦ Quartz Stars by clearing waves. Higher waves give exponentially more stars.
+            </motion.p>
+          </>
+        )}
+
+        {tab === 'inventory' && (
+          <motion.div
+            className="w-full"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            {Object.keys(ownedChars).filter(k => ownedChars[k] > 0).length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center">
+                <span className="text-4xl opacity-30">👤</span>
+                <p className="text-muted-foreground/50 text-sm">No characters yet.</p>
+                <p className="text-muted-foreground/30 text-xs">Head to the Summon tab and do some pulls!</p>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs text-muted-foreground/50 mb-4 text-center">
+                  Select a character to activate their passive bonus for all your runs.
+                </p>
+                <InventoryTab
+                  ownedChars={ownedChars}
+                  activeCharId={activeCharId}
+                  onSelect={handleSelectChar}
+                />
+              </>
+            )}
+          </motion.div>
+        )}
       </div>
 
       {/* Pull Results Overlay */}
@@ -425,16 +642,13 @@ export default function GachaScreen() {
             exit={{ opacity: 0 }}
             onClick={() => setResults(null)}
           >
-            {/* Glow bg for high rarity */}
             {highestStar >= 5 && (
               <motion.div
                 className="absolute inset-0 pointer-events-none"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: [0, 0.6, 0.3] }}
                 transition={{ duration: 1.5 }}
-                style={{
-                  background: 'radial-gradient(ellipse at center, rgba(245,158,11,0.25) 0%, transparent 60%)',
-                }}
+                style={{ background: 'radial-gradient(ellipse at center, rgba(245,158,11,0.25) 0%, transparent 60%)' }}
               />
             )}
             {highestStar === 4 && (
@@ -443,14 +657,12 @@ export default function GachaScreen() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: [0, 0.5, 0.25] }}
                 transition={{ duration: 1.5 }}
-                style={{
-                  background: 'radial-gradient(ellipse at center, rgba(168,85,247,0.2) 0%, transparent 60%)',
-                }}
+                style={{ background: 'radial-gradient(ellipse at center, rgba(168,85,247,0.2) 0%, transparent 60%)' }}
               />
             )}
 
             <motion.div
-              className="relative z-10 flex flex-col items-center gap-5 max-w-5xl w-full px-4"
+              className="relative z-10 flex flex-col items-center gap-4 max-w-5xl w-full px-4"
               onClick={e => e.stopPropagation()}
             >
               <motion.p
@@ -460,7 +672,7 @@ export default function GachaScreen() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 18 }}
               >
-                {highestStar === 5 ? '✦ Legendary Summon! ✦' : highestStar === 4 ? '★ Rare Find! ★' : 'Summon Results'}
+                {highestStar === 5 ? '✦ Legendary Summon! ✦' : highestStar === 4 ? '★ Rare Summon! ★' : 'Summon Results'}
               </motion.p>
 
               <div className="flex flex-wrap justify-center gap-3">
@@ -469,9 +681,32 @@ export default function GachaScreen() {
                 ))}
               </div>
 
+              {results.some(r => !r.isNew) && (
+                <motion.p
+                  className="text-amber-300/80 text-xs font-semibold"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.5 }}
+                >
+                  Duplicates refunded: +{results.reduce((s, r) => s + r.dupStarsRefund, 0)} ✦ Quartz Stars
+                </motion.p>
+              )}
+
+              <motion.button
+                onClick={() => { setResults(null); setTab('inventory'); }}
+                className="mt-1 px-8 py-2.5 bg-purple-700/60 hover:bg-purple-600 text-purple-200 hover:text-white
+                           font-semibold rounded-lg border border-purple-500/40 text-sm transition-all"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: results.length * 0.07 + 0.3 }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+              >
+                View Inventory
+              </motion.button>
               <motion.button
                 onClick={() => setResults(null)}
-                className="mt-2 px-8 py-2.5 bg-muted hover:bg-secondary text-muted-foreground hover:text-foreground
+                className="px-8 py-2 bg-muted hover:bg-secondary text-muted-foreground hover:text-foreground
                            font-semibold rounded-lg border border-border text-sm transition-all"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}

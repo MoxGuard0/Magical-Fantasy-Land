@@ -4,13 +4,22 @@ import { useLocation } from 'wouter';
 import { Sword, Shield, Star, Sparkles } from 'lucide-react';
 import { audio } from '@/game/audio';
 import { loadGachaState } from '@/game/gacha';
+import { getActiveCharacter, CharacterDef } from '@/game/characters';
+
+const STAR_STYLES: Record<number, { color: string; glow: string; bg: string; border: string }> = {
+  3: { color: 'text-yellow-300', glow: '0 0 12px rgba(253,224,71,0.4)', bg: 'bg-yellow-950/40', border: 'border-yellow-700/50' },
+  4: { color: 'text-purple-300', glow: '0 0 16px rgba(168,85,247,0.5)', bg: 'bg-purple-950/40', border: 'border-purple-600/60' },
+  5: { color: 'text-amber-300', glow: '0 0 24px rgba(245,158,11,0.6)', bg: 'bg-amber-950/40', border: 'border-amber-500/70' },
+};
 
 export default function MainMenu() {
   const [, setLocation] = useLocation();
   const [quartzStars, setQuartzStars] = useState(0);
+  const [activeCharacter, setActiveCharacter] = useState<CharacterDef | null>(null);
 
   useEffect(() => {
     setQuartzStars(loadGachaState().quartzStars);
+    setActiveCharacter(getActiveCharacter());
   }, []);
 
   function handleStart() {
@@ -41,11 +50,6 @@ export default function MainMenu() {
     },
   ];
 
-  const rarities = [
-    { name: '3★ Common', color: 'text-yellow-300', bar: 'bg-yellow-500', pct: '93.2%' },
-    { name: '4★ Rare', color: 'text-purple-300', bar: 'bg-purple-500', pct: '6.0%' },
-    { name: '5★ Legendary', color: 'text-amber-300', bar: 'bg-amber-500', pct: '0.8%' },
-  ];
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center relative overflow-hidden select-none">
@@ -185,35 +189,53 @@ export default function MainMenu() {
           ))}
         </motion.div>
 
-        {/* Gacha rarity chart */}
+        {/* Active character card */}
         <motion.div
-          className="w-full bg-card border border-card-border rounded-lg p-4"
+          className={`w-full rounded-lg p-4 border ${activeCharacter
+            ? `${STAR_STYLES[activeCharacter.stars].border} ${STAR_STYLES[activeCharacter.stars].bg}`
+            : 'bg-card border-border'}`}
+          style={activeCharacter ? { boxShadow: STAR_STYLES[activeCharacter.stars].glow } : {}}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1.3 }}
         >
-          <p className="text-xs font-mono tracking-widest text-muted-foreground uppercase mb-3">
-            Summon Rates
-          </p>
-          <div className="space-y-2">
-            {rarities.map(r => (
-              <div key={r.name} className="flex items-center gap-3">
-                <span className={`text-xs font-semibold w-28 ${r.color}`}>{r.name}</span>
-                <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-                  <motion.div
-                    className={`h-full ${r.bar} rounded-full`}
-                    initial={{ width: 0 }}
-                    animate={{ width: r.pct }}
-                    transition={{ delay: 1.4, duration: 0.8, ease: 'easeOut' }}
-                  />
-                </div>
-                <span className="text-xs text-muted-foreground w-10 text-right">{r.pct}</span>
+          {activeCharacter ? (
+            <div className="flex items-start gap-4">
+              <div className={`w-16 h-20 rounded-lg bg-gradient-to-b ${activeCharacter.portraitGradient} flex items-center justify-center flex-shrink-0`}>
+                <span className="text-3xl">{activeCharacter.portraitIcon}</span>
               </div>
-            ))}
-          </div>
-          <p className="text-[10px] text-muted-foreground/50 mt-3">
-            Pity: 4★ guaranteed at 10 pulls · 5★ guaranteed at 80 pulls · Soft pity begins at 65
-          </p>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className={`cinzel font-black text-base ${STAR_STYLES[activeCharacter.stars].color}`}>
+                    {activeCharacter.name}
+                  </span>
+                  <span className={`text-xs ${STAR_STYLES[activeCharacter.stars].color}`}>
+                    {'★'.repeat(activeCharacter.stars)}
+                  </span>
+                  <span className="text-xs text-muted-foreground/50">{activeCharacter.title}</span>
+                </div>
+                <p className="text-xs text-muted-foreground/80 leading-relaxed">{activeCharacter.passiveText}</p>
+                <button
+                  onClick={() => setLocation('/gacha')}
+                  className="mt-2 text-[10px] text-purple-400/70 hover:text-purple-300 transition-colors"
+                >
+                  Change character →
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 py-2">
+              <span className="text-2xl opacity-30">👤</span>
+              <p className="text-xs text-muted-foreground/50 font-semibold">No character selected</p>
+              <p className="text-[10px] text-muted-foreground/30">Pull and equip a character to gain passive bonuses in every run.</p>
+              <button
+                onClick={() => setLocation('/gacha')}
+                className="mt-1 text-xs text-purple-400/70 hover:text-purple-300 transition-colors"
+              >
+                Go to Summon →
+              </button>
+            </div>
+          )}
         </motion.div>
       </div>
     </div>

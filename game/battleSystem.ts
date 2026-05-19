@@ -48,7 +48,8 @@ function applyDmg(
     target.dodgeChance = target.permanentDodgeChance ?? 0;
     return 0;
   }
-  const reduced = Math.max(0, Math.floor(amount) - target.damageReduction);
+  const scaled = Math.floor(amount * (target.damageTakenMult ?? 1));
+  const reduced = Math.max(0, scaled - target.damageReduction);
   target.currentHp = Math.max(0, target.currentHp - reduced);
   if (reduced > 0) {
     events.push({ targetId: target.instanceId, amount: reduced, isHeal: false, isCrit });
@@ -77,7 +78,7 @@ function applyPassiveBonuses(
 ): void {
   // Reset transient bonuses each attack so passive auras don't stack infinitely
   attacker.attackBonus = attacker.permanentAttackBonus ?? 0;
-  attacker.critChanceBonus = 0;
+  attacker.critChanceBonus = attacker.permanentCritBonus ?? 0;
   attacker.critDamageBonus = 0;
   attacker.damageReduction = attacker.permanentDamageReduction ?? 0;
   attacker.dodgeChance = Math.max(attacker.dodgeChance, attacker.permanentDodgeChance ?? 0);
@@ -190,7 +191,8 @@ function executeAttack(
 
   const baseCrit = 0.05 + attacker.critChanceBonus;
   const isCrit = Math.random() < baseCrit;
-  const critMult = isCrit ? 1.5 + attacker.critDamageBonus : 1;
+  const doubleCritBonus = attacker.characterDoubleCrit && isCrit ? 2 : 1;
+  const critMult = (isCrit ? (1.5 + attacker.critDamageBonus) * doubleCritBonus : 1) * (attacker.characterAttackMult ?? 1);
   const crit = isCrit ? ' (CRIT!)' : '';
 
   // Check if vampire knight ally lifesteal applies to all
@@ -791,15 +793,19 @@ export function createCardInstance(defId: string, isPlayer: boolean): CardInstan
     permanentDodgeChance: 0,
     permanentDamageReduction: 0,
     permanentAttackBonus: 0,
+    permanentCritBonus: 0,
+    characterAttackMult: 1.0,
+    characterDoubleCrit: false,
+    damageTakenMult: 1.0,
   };
 }
 
 // Pick a random reward card based on rarity weights
-export function pickRewardCardId(wave: number): string {
+export function pickRewardCardId(wave: number, legendaryBonusMult = 0): string {
   const allCards = Object.values(CARD_DATABASE);
 
   // Scale rare chances by wave
-  const legendaryChance = Math.min(0.01 + wave * 0.005, 0.08);
+  const legendaryChance = Math.min((0.01 + wave * 0.005) * (1 + legendaryBonusMult), 0.12);
   const epicChance = Math.min(0.04 + wave * 0.01, 0.12);
   const rareChance = Math.min(0.10 + wave * 0.015, 0.20);
   const uncommonChance = Math.min(0.25 + wave * 0.01, 0.30);

@@ -1,5 +1,4 @@
-import { CARD_DATABASE } from './cardData';
-import { CardDef } from './types';
+import { CharacterDef, pickCharacterByStars, addCharacterPull } from './characters';
 
 export const PULL_COST = 100;
 export const SOFT_PITY_START = 65;
@@ -9,8 +8,10 @@ export const HARD_PITY_4 = 10;
 export type StarRating = 3 | 4 | 5;
 
 export interface PullResult {
-  card: CardDef;
+  character: CharacterDef;
   stars: StarRating;
+  isNew: boolean;
+  dupStarsRefund: number;
 }
 
 export interface GachaState {
@@ -18,6 +19,8 @@ export interface GachaState {
   pity4Counter: number;
   pity5Counter: number;
 }
+
+export const DUPE_REFUND = 50;
 
 export function starsForWave(wave: number): number {
   return Math.floor(80 * Math.pow(1.5, wave - 1));
@@ -42,20 +45,6 @@ export function addStars(wave: number): number {
   const current = parseInt(localStorage.getItem('darkRealm_quartzStars') ?? '0', 10);
   localStorage.setItem('darkRealm_quartzStars', String(current + earned));
   return earned;
-}
-
-function pickCardByTier(stars: StarRating): CardDef {
-  const all = Object.values(CARD_DATABASE);
-  let pool: CardDef[];
-  if (stars === 5) {
-    pool = all.filter(c => c.rarity === 'Legendary');
-  } else if (stars === 4) {
-    pool = all.filter(c => c.rarity === 'Rare' || c.rarity === 'Epic');
-  } else {
-    pool = all.filter(c => c.rarity === 'Common' || c.rarity === 'Uncommon');
-  }
-  if (pool.length === 0) pool = all;
-  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 function rollStars(pity4: number, pity5: number): StarRating {
@@ -85,14 +74,18 @@ export function doPulls(
   let p4 = state.pity4Counter;
   let p5 = state.pity5Counter;
   const results: PullResult[] = [];
+  let starsRefundTotal = 0;
 
   for (let i = 0; i < count; i++) {
     p4++;
     p5++;
 
     const stars = rollStars(p4, p5);
-    const card = pickCardByTier(stars);
-    results.push({ card, stars });
+    const character = pickCharacterByStars(stars);
+    const { isNew } = addCharacterPull(character.id);
+    const dupStarsRefund = isNew ? 0 : DUPE_REFUND;
+    starsRefundTotal += dupStarsRefund;
+    results.push({ character, stars, isNew, dupStarsRefund });
 
     if (stars === 5) {
       p5 = 0;
@@ -103,7 +96,7 @@ export function doPulls(
   }
 
   const newState: GachaState = {
-    quartzStars: state.quartzStars - totalCost,
+    quartzStars: state.quartzStars - totalCost + starsRefundTotal,
     pity4Counter: p4,
     pity5Counter: p5,
   };

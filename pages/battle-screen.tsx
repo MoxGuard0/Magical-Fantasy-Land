@@ -15,6 +15,7 @@ import {
 import { generateEnemyWave, EnemyModifiers } from '@/game/enemyGenerator';
 import { audio } from '@/game/audio';
 import { addStars, starsForWave } from '@/game/gacha';
+import { getActiveCharacter, applyCharacterPassive, CharacterDef } from '@/game/characters';
 
 // --- Chip System ---
 export type ChipType = 'vitality' | 'specter' | 'bastion' | 'wrath';
@@ -573,12 +574,15 @@ export default function BattleScreen() {
   const [dragFromIndex, setDragFromIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
+  const [activeCharacter, setActiveCharacter] = useState<CharacterDef | null>(null);
+
   const logEndRef = useRef<HTMLDivElement>(null);
 
   // Initialize
   useEffect(() => {
     setPlayerSlots([...pickRandomCommons(3).map(id => createCardInstance(id, true)), null]);
     setPhase('prepare');
+    setActiveCharacter(getActiveCharacter());
   }, []);
 
   // Auto-scroll log
@@ -638,9 +642,32 @@ export default function BattleScreen() {
           audio.playVictory();
           const earned = addStars(wave);
           setRunStarsEarned(prev => prev + earned);
-          const rewardId = pickRewardCardId(wave);
+          const legendaryBonus = activeCharacter?.passive.legendaryDropBonus ?? 0;
+          const rewardId = pickRewardCardId(wave, legendaryBonus);
           setRewardDef(CARD_DATABASE[rewardId] ?? null);
           setEnemyChips(prev => [...prev, pickRandomChip()]);
+
+          // Malachar: revive weakest/dead card after wave
+          if (activeCharacter?.passive.reviveWeakestAfterWave) {
+            setPlayerSlots(prev => {
+              const updated = prev.map(c => c ? { ...c } : null);
+              const dead = updated.filter(c => c && c.isDead);
+              const alive = updated.filter(c => c && !c.isDead && c.currentHp > 0);
+              const toRevive = dead.length > 0
+                ? dead.reduce((a, b) => (a && b && a.maxHp <= b.maxHp ? a : b))
+                : alive.length > 0
+                  ? alive.reduce((a, b) => (a && b && a.currentHp <= b.currentHp ? a : b))
+                  : null;
+              if (toRevive) {
+                const idx = updated.findIndex(c => c?.instanceId === toRevive.instanceId);
+                if (idx >= 0 && updated[idx]) {
+                  updated[idx] = { ...updated[idx]!, currentHp: updated[idx]!.maxHp, isDead: false };
+                }
+              }
+              return updated;
+            });
+          }
+
           setPhase('reward');
         } else {
           setPhase('gameover');
@@ -697,11 +724,35 @@ export default function BattleScreen() {
   function handleStartWave() {
     const enemies = generateEnemyWave(wave, chipsToModifiers(enemyChips));
     const newEnemySlots: (CardInstance | null)[] = [null, null, null, null];
-    enemies.forEach((e, i) => { if (i < 4) newEnemySlots[i] = e; });
+    enemies.forEach((e, i) => {
+      if (i < 4) newEnemySlots[i] = e;
+    });
+
+    // Apply character passive to player cards
+    const boostedPlayerSlots = playerSlots.map(c => c ? { ...c } : null);
+    if (activeCharacter) {
+      for (const card of boostedPlayerSlots) {
+        if (!card) continue;
+        card.permanentCritBonus = 0;
+        card.characterAttackMult = 1.0;
+        card.characterDoubleCrit = false;
+        applyCharacterPassive(card, activeCharacter.passive, boostedPlayerSlots);
+      }
+    }
+
+    // Apply enemy damage taken mult for Malachar
+    if (activeCharacter?.passive.enemyDamageTakenPct) {
+      const mult = 1 + activeCharacter.passive.enemyDamageTakenPct;
+      for (const e of newEnemySlots) {
+        if (e) e.damageTakenMult = mult;
+      }
+    }
+
     setEnemySlots(newEnemySlots);
+    setPlayerSlots(boostedPlayerSlots);
     setLogs([]);
     setFloatingNumbers([]);
-    const battleFrames = simulateBattle(playerSlots, newEnemySlots);
+    const battleFrames = simulateBattle(boostedPlayerSlots, newEnemySlots);
     setFrames(battleFrames);
     setFrameIndex(0);
     setPhase('battling');
@@ -795,6 +846,18 @@ export default function BattleScreen() {
           )}
         </div>
       </div>
+
+      {/* Active character bar */}
+      {activeCharacter && (
+        <div className="flex items-center gap-2 px-4 py-1 bg-purple-950/30 border-b border-purple-900/30">
+          <div className={`w-6 h-6 rounded bg-gradient-to-b ${activeCharacter.portraitGradient} flex items-center justify-center flex-shrink-0`}>
+            <span className="text-xs">{activeCharacter.portraitIcon}</span>
+          </div>
+          <span className="text-[10px] font-bold cinzel text-purple-300/80">{activeCharacter.name}</span>
+          <span className="text-[10px] text-muted-foreground/50">·</span>
+          <span className="text-[10px] text-muted-foreground/60 truncate">{activeCharacter.passiveText}</span>
+        </div>
+      )}
 
       {/* Enemy Chip Bar */}
       <ChipBar chips={enemyChips} />
