@@ -182,3 +182,5 @@ export const CARD_DATABASE: Record<string, CardDef> = {
   },
 };
 
+export const STARTER_CARDS = ['ember_monk', 'stone_guardian', 'tidal_priest'];
+
