@@ -690,6 +690,27 @@ export function simulateBattle(
     if (getAliveCards(playerSlots).length === 0) break;
     if (getAliveCards(enemySlots).length === 0) break;
 
+    // Doom timer: after round 10 all cards take escalating damage
+    if (round >= 10) {
+      const doomLevel = round - 9; // 1 on round 10, 2 on round 11, etc.
+      const doomPct = doomLevel * 0.10;
+      const doomEvents: DamageEvent[] = [];
+      for (const c of [...getAliveCards(playerSlots), ...getAliveCards(enemySlots)]) {
+        const dmg = Math.max(1, Math.floor(c.maxHp * doomPct));
+        c.currentHp = Math.max(0, c.currentHp - dmg);
+        doomEvents.push({ targetId: c.instanceId, amount: dmg, isHeal: false, isCrit: false });
+      }
+      addFrame(
+        `⚠ Doom Tide rises! All cards take ${doomLevel * 10}% max HP damage!`,
+        'damage',
+        null,
+        doomEvents
+      );
+      processDeaths(playerSlots, enemySlots, addFrame);
+      if (getAliveCards(playerSlots).length === 0) break;
+      if (getAliveCards(enemySlots).length === 0) break;
+    }
+
     // Player attacks (slot 0 → 3)
     for (let i = 0; i < 4; i++) {
       const attacker = playerSlots[i];
