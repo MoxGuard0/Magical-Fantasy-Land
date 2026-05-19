@@ -84,11 +84,11 @@ export const CARD_DATABASE: Record<string, CardDef> = {
   stone_guardian: {
     id: 'stone_guardian',
     name: 'Stone Guardian',
-    maxHp: 180,
+    maxHp: 140,
     rarity: 'Common',
     element: 'Earth',
-    attackText: 'Deal 20 damage and gain 15 armor.',
-    passiveText: 'Earth allies gain +5 armor each turn.',
+    attackText: 'Deal 18 damage and gain 10 armor.',
+    passiveText: 'Earth allies gain +3 armor each turn.',
   },
 
   crystal_druid: {

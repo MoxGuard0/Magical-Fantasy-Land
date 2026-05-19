@@ -115,7 +115,7 @@ function applyPassiveBonuses(
           attacker.dodgeChance = Math.min(attacker.dodgeChance + 0.10, 0.75);
         break;
       case 'stone_guardian':
-        if (attacker.element === 'Earth') attacker.damageReduction += 5;
+        if (attacker.element === 'Earth') attacker.damageReduction += 3;
         break;
       case 'quake_titan':
         if (attacker.element === 'Earth') attacker.attackBonus += 4;

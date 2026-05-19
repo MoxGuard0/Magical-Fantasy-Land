@@ -193,8 +193,18 @@ function CardView({
       </div>
 
       {/* Status badges */}
-      {(card.poisonStacks > 0 || card.stunned) && (
-        <div className="absolute bottom-2 left-2.5 flex gap-1">
+      {(card.poisonStacks > 0 || card.stunned || card.damageReduction > 0 || card.attackBonus > 0) && (
+        <div className="absolute bottom-2 left-2 right-2 flex gap-1 flex-wrap">
+          {card.damageReduction > 0 && (
+            <div className="px-1.5 h-4 rounded-full bg-blue-800/90 flex items-center text-[8px] font-bold text-blue-200 gap-0.5">
+              🛡 {card.damageReduction}
+            </div>
+          )}
+          {card.attackBonus > 0 && (
+            <div className="px-1.5 h-4 rounded-full bg-orange-800/90 flex items-center text-[8px] font-bold text-orange-200 gap-0.5">
+              ⚔ +{card.attackBonus}
+            </div>
+          )}
           {card.poisonStacks > 0 && (
             <div className="px-1.5 h-4 rounded-full bg-green-800/80 flex items-center text-[8px] font-bold text-green-200">
               ☠ {card.poisonStacks}
@@ -448,6 +458,15 @@ function GameOverScreen({ wave, onRestart, onMenu }: { wave: number; onRestart: 
   );
 }
 
+// --- Pick N unique random common cards ---
+function pickRandomCommons(count: number): string[] {
+  const commons = Object.values(CARD_DATABASE)
+    .filter(c => c.rarity === 'Common')
+    .map(c => c.id);
+  const shuffled = [...commons].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, Math.min(count, shuffled.length));
+}
+
 // --- Main Battle Screen ---
 export default function BattleScreen() {
   const [, setLocation] = useLocation();
@@ -472,12 +491,7 @@ export default function BattleScreen() {
 
   // Initialize
   useEffect(() => {
-    setPlayerSlots([
-      createCardInstance(STARTER_CARDS[0], true),
-      createCardInstance(STARTER_CARDS[1], true),
-      createCardInstance(STARTER_CARDS[2], true),
-      null,
-    ]);
+    setPlayerSlots([...pickRandomCommons(3).map(id => createCardInstance(id, true)), null]);
     setPhase('prepare');
   }, []);
 
@@ -656,12 +670,7 @@ export default function BattleScreen() {
     setEnemySlots([null, null, null, null]);
     setRewardDef(null);
     setReplacingCard(false);
-    setPlayerSlots([
-      createCardInstance(STARTER_CARDS[0], true),
-      createCardInstance(STARTER_CARDS[1], true),
-      createCardInstance(STARTER_CARDS[2], true),
-      null,
-    ]);
+    setPlayerSlots([...pickRandomCommons(3).map(id => createCardInstance(id, true)), null]);
     setPhase('prepare');
   }
 
