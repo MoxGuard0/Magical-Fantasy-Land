@@ -506,7 +506,7 @@ function processDeaths(
   // Player deaths
   for (let i = 0; i < playerSlots.length; i++) {
     const c = playerSlots[i];
-    if (!c || c.currentHp > 0) continue;
+    if (!c || c.currentHp > 0 || c.isDead) continue;
 
     // Phoenix revive
     if (c.defId === 'phoenix' && !c.hasRevived) {
@@ -548,7 +548,9 @@ function processDeaths(
 
     // Lava titan reflect — enemies attacking lava titan take 10 damage
     // (handled inline in enemy attack — skipped for brevity, lava titan reflects on enemy attacks)
-    playerSlots[i] = null;
+
+    // Mark as dead but keep in slot so UI can show the grayed-out card
+    c.isDead = true;
   }
 }
 
@@ -796,6 +798,7 @@ export function createCardInstance(defId: string, isPlayer: boolean): CardInstan
     stunned: false,
     slowed: false,
     hasRevived: false,
+    isDead: false,
   };
 }
 

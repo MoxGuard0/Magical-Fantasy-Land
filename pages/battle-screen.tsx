@@ -57,6 +57,7 @@ function restoreCard(c: CardInstance): CardInstance {
     critChanceBonus: 0,
     critDamageBonus: 0,
     hasRevived: false,
+    isDead: false,
   };
 }
 
@@ -117,6 +118,14 @@ function CardView({
       exit={{ opacity: 0, scale: 0.4, y: isEnemy ? -30 : 30 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
     >
+      {/* Dead card overlay */}
+      {card.isDead && (
+        <div className="absolute inset-0 z-20 rounded-xl bg-black/70 flex flex-col items-center justify-center gap-1 pointer-events-none">
+          <Skull className="w-8 h-8 text-red-800/80" />
+          <span className="text-red-900/80 text-[9px] font-mono tracking-widest uppercase">Defeated</span>
+        </div>
+      )}
+
       {/* Discard button (prepare phase only, non-enemy) */}
       {onDiscard && (
         <button
@@ -330,6 +339,112 @@ function MiniCard({ card, onClick }: { card: CardInstance; onClick: () => void }
         <p className="text-muted-foreground text-[8px] mt-0.5">♥ {card.maxHp}</p>
       </div>
     </button>
+  );
+}
+
+// --- Game Over / Score Screen ---
+function getRank(waves: number): { label: string; color: string } {
+  if (waves === 0) return { label: 'F', color: 'text-gray-500' };
+  if (waves < 3)   return { label: 'D', color: 'text-red-400' };
+  if (waves < 5)   return { label: 'C', color: 'text-orange-400' };
+  if (waves < 8)   return { label: 'B', color: 'text-yellow-400' };
+  if (waves < 12)  return { label: 'A', color: 'text-green-400' };
+  return               { label: 'S', color: 'text-amber-400' };
+}
+
+function GameOverScreen({ wave, onRestart, onMenu }: { wave: number; onRestart: () => void; onMenu: () => void }) {
+  const wavesCleared = wave - 1;
+  const rank = getRank(wavesCleared);
+
+  const [prevBest, setPrevBest] = useState(0);
+  const [isNewBest, setIsNewBest] = useState(false);
+
+  useEffect(() => {
+    const stored = parseInt(localStorage.getItem('darkRealm_highScore') ?? '0', 10);
+    setPrevBest(stored);
+    if (wavesCleared > stored) {
+      localStorage.setItem('darkRealm_highScore', String(wavesCleared));
+      setIsNewBest(true);
+    }
+  }, [wavesCleared]);
+
+  return (
+    <motion.div
+      className="flex flex-col items-center gap-6 text-center px-6 max-w-sm w-full"
+      initial={{ scale: 0.8, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      exit={{ scale: 0.8, opacity: 0 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+    >
+      <Skull className="w-16 h-16 text-red-600" style={{ filter: 'drop-shadow(0 0 18px rgba(220,38,38,0.7))' }} />
+
+      <h2
+        className="cinzel text-5xl font-black text-red-500"
+        style={{ textShadow: '0 0 40px rgba(220,38,38,0.7)' }}
+      >
+        Defeated
+      </h2>
+
+      {/* Score card */}
+      <div className="w-full rounded-xl border border-white/10 bg-black/40 px-6 py-5 flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <div className="text-left">
+            <p className="text-muted-foreground/60 text-xs font-mono tracking-widest uppercase mb-1">Waves Survived</p>
+            <p className="cinzel text-4xl font-black text-white">{wavesCleared}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-muted-foreground/60 text-xs font-mono tracking-widest uppercase mb-1">Rank</p>
+            <p className={`cinzel text-4xl font-black ${rank.color}`}>{rank.label}</p>
+          </div>
+        </div>
+
+        <div className="h-px bg-white/10" />
+
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground/60 text-xs font-mono">Best Run</span>
+          <span className="font-bold text-amber-400 font-mono">
+            {Math.max(wavesCleared, prevBest)} waves
+          </span>
+        </div>
+
+        {isNewBest && wavesCleared > 0 && (
+          <motion.p
+            className="text-amber-400 text-xs font-bold tracking-widest uppercase"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+          >
+            ★ New Personal Best! ★
+          </motion.p>
+        )}
+      </div>
+
+      <p className="text-muted-foreground/50 text-sm">The darkness reclaims the realm...</p>
+
+      <div className="flex gap-4 w-full">
+        <motion.button
+          data-testid="button-restart"
+          onClick={onRestart}
+          className="flex-1 py-3 bg-purple-700 hover:bg-purple-600 text-white cinzel font-bold text-base
+                     rounded-lg border border-purple-500/40 transition-all duration-150"
+          style={{ boxShadow: '0 0 20px rgba(139,92,246,0.4)' }}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          Try Again
+        </motion.button>
+        <motion.button
+          data-testid="button-goto-menu"
+          onClick={onMenu}
+          className="flex-1 py-3 bg-muted hover:bg-secondary text-muted-foreground hover:text-foreground
+                     font-semibold rounded-lg border border-border transition-all duration-150"
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          Main Menu
+        </motion.button>
+      </div>
+    </motion.div>
   );
 }
 
@@ -795,48 +910,7 @@ export default function BattleScreen() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <motion.div
-              className="flex flex-col items-center gap-7 text-center px-6"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-            >
-              <Skull className="w-20 h-20 text-red-600" />
-              <div className="space-y-2">
-                <h2
-                  className="cinzel text-5xl font-black text-red-500"
-                  style={{ textShadow: '0 0 40px rgba(220,38,38,0.7)' }}
-                >
-                  Defeated
-                </h2>
-                <p className="text-muted-foreground text-base">Your forces fell on Wave {wave}.</p>
-                <p className="text-muted-foreground/50 text-sm">The darkness reclaims the realm...</p>
-              </div>
-              <div className="flex gap-4">
-                <motion.button
-                  data-testid="button-restart"
-                  onClick={handleRestart}
-                  className="px-10 py-3 bg-purple-700 hover:bg-purple-600 text-white cinzel font-bold text-lg
-                             rounded-lg border border-purple-500/40 transition-all duration-150"
-                  style={{ boxShadow: '0 0 20px rgba(139,92,246,0.4)' }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  Try Again
-                </motion.button>
-                <motion.button
-                  data-testid="button-goto-menu"
-                  onClick={() => setLocation('/')}
-                  className="px-8 py-3 bg-muted hover:bg-secondary text-muted-foreground hover:text-foreground
-                             font-semibold rounded-lg border border-border transition-all duration-150"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  Main Menu
-                </motion.button>
-              </div>
-            </motion.div>
+            <GameOverScreen wave={wave} onRestart={handleRestart} onMenu={() => setLocation('/')} />
           </motion.div>
         )}
       </AnimatePresence>

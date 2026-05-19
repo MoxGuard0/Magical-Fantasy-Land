@@ -31,6 +31,7 @@ export interface CardInstance {
   stunned: boolean;
   slowed: boolean;
   hasRevived: boolean;
+  isDead: boolean;
 }
 
 export interface LogEntry {
