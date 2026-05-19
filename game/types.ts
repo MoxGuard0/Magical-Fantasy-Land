@@ -1,0 +1,47 @@
+export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
+
+export interface CardDef {
+  id: string;
+  name: string;
+  maxHp: number;
+  attackText: string;
+  passiveText: string;
+  rarity: Rarity;
+}
+
+export interface CardInstance {
+  instanceId: string;
+  defId: string;
+  name: string;
+  maxHp: number;
+  currentHp: number;
+  attackText: string;
+  passiveText: string;
+  rarity: Rarity;
+  isPlayer: boolean;
+  attackBonus: number;
+  damageReduction: number;
+  critChanceBonus: number;
+  critDamageBonus: number;
+  dodgeChance: number;
+  poisonStacks: number;
+  stunned: boolean;
+  slowed: boolean;
+  hasRevived: boolean;
+}
+
+export interface LogEntry {
+  id: string;
+  text: string;
+  type: "attack" | "damage" | "heal" | "death" | "passive" | "system";
+}
+
+export interface GameState {
+  playerSlots: (CardInstance | null)[];
+  enemySlots: (CardInstance | null)[];
+  wave: number;
+  logs: LogEntry[];
+  phase: "menu" | "battle" | "reward" | "gameover" | "victory";
+  activeTurnIndex: number;
+  deck: string[];
+}
