@@ -71,7 +71,7 @@ function CardView({
   canDrag, onDiscard, onDragStart, onDragOver, onDrop, isDragOver,
 }: CardViewProps) {
   const r = RARITY[card.rarity];
-  const artUrl = `https://picsum.photos/seed/${card.defId}/200/150`;
+  const artUrl = `/card-art/${card.defId}.png`;
 
   const hpPct = card.currentHp / card.maxHp;
   const hpColor = hpPct > 0.6 ? 'text-green-400' : hpPct > 0.3 ? 'text-yellow-400' : 'text-red-400';
@@ -148,6 +148,7 @@ function CardView({
           alt={card.name}
           className="w-full h-full object-cover"
           draggable={false}
+          onError={e => { (e.currentTarget as HTMLImageElement).src = '/card-art/placeholder.svg'; }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/50 rounded-md" />
       </div>
@@ -272,10 +273,11 @@ function RewardCardPreview({ def }: { def: CardDef }) {
       </div>
       <div className="mx-2 rounded-md overflow-hidden" style={{ height: '90px' }}>
         <img
-          src={`https://picsum.photos/seed/${def.id}/200/150`}
+          src={`/card-art/${def.id}.png`}
           alt={def.name}
           className="w-full h-full object-cover"
           draggable={false}
+          onError={e => { (e.currentTarget as HTMLImageElement).src = '/card-art/placeholder.svg'; }}
         />
       </div>
       <div className="px-2.5 pt-2 pb-1">
@@ -301,11 +303,12 @@ function MiniCard({ card, onClick }: { card: CardInstance; onClick: () => void }
       style={{ boxShadow: r.glow, width: '110px' }}
     >
       <img
-        src={`https://picsum.photos/seed/${card.defId}/200/150`}
+        src={`/card-art/${card.defId}.png`}
         alt={card.name}
         className="w-full object-cover"
         style={{ height: '60px' }}
         draggable={false}
+        onError={e => { (e.currentTarget as HTMLImageElement).src = '/card-art/placeholder.svg'; }}
       />
       <div className="px-1.5 py-1.5">
         <p className="cinzel font-bold text-white text-[9px] leading-tight truncate">{card.name}</p>
