@@ -801,13 +801,13 @@ export default function BattleScreen() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Arena */}
-        <div className="flex-1 flex flex-col justify-center gap-5 px-6 py-4 relative">
+        <div className="flex-1 flex flex-col justify-center gap-3 px-4 py-2 relative">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(100,50,200,0.06)_0%,transparent_70%)] pointer-events-none" />
 
           {/* Enemy row */}
           <div>
-            <p className="text-xs font-mono text-red-400/60 tracking-widest uppercase mb-3 text-center">Enemies</p>
-            <div className="flex justify-center gap-3 flex-wrap min-h-[60px]">
+            <p className="text-xs font-mono text-red-400/60 tracking-widest uppercase mb-1.5 text-center">Enemies</p>
+            <div className="flex justify-center gap-2 flex-wrap min-h-[60px]">
               <AnimatePresence>
                 {enemySlots.map((card, i) =>
                   card ? (
@@ -846,14 +846,14 @@ export default function BattleScreen() {
 
           {/* Player row */}
           <div>
-            <div className="flex items-center justify-center gap-2 mb-3">
+            <div className="flex items-center justify-center gap-2 mb-1.5">
               <p className="text-xs font-mono text-blue-400/60 tracking-widest uppercase">Your Cards</p>
               {phase === 'prepare' && (
                 <span className="text-[10px] text-muted-foreground/50">(drag to reorder · × to discard)</span>
               )}
             </div>
             <div
-              className="flex justify-center gap-3 flex-wrap"
+              className="flex justify-center gap-2 flex-wrap"
               onDragEnd={handleDragEnd}
             >
               <AnimatePresence>
@@ -887,7 +887,7 @@ export default function BattleScreen() {
           </div>
 
           {/* Action */}
-          <div className="flex justify-center mt-1">
+          <div className="flex justify-center">
             {phase === 'prepare' && (
               <motion.button
                 data-testid="button-start-wave"
