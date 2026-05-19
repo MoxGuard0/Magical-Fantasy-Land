@@ -1,5 +1,5 @@
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
-export type Element = "Fire" | "Water" | "Earth" | "Air" | "Nature" | "Lightning";
+export type Element = "Fire" | "Water" | "Earth" | "Air" | "Nature" | "Lightning" | "Ice" | "Metal";
 
 export interface CardDef {
   id: string;

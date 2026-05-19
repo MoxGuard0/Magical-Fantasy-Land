@@ -94,6 +94,8 @@ const ELEMENT_ICONS: Record<string, string> = {
   Air:       '💨',
   Nature:    '🌿',
   Lightning: '⚡',
+  Ice:       '❄️',
+  Metal:     '⚙️',
 };
 
 // --- Rarity config ---

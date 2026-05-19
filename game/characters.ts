@@ -148,6 +148,54 @@ export const CHARACTER_DATABASE: Record<string, CharacterDef> = {
     portraitGradient: 'from-yellow-700 via-sky-600 to-yellow-900',
     portraitIcon: '⚡',
   },
+
+  sylvara: {
+    id: 'sylvara',
+    name: 'Sylvara',
+    title: 'Thornweaver',
+    stars: 3,
+    element: 'Nature',
+    passiveText: 'Nature cards deal +15% more damage.',
+    passive: { elementalAttackPct: { Nature: 0.15 } },
+    portraitGradient: 'from-green-800 via-emerald-700 to-green-950',
+    portraitIcon: '🌿',
+  },
+
+  velnara: {
+    id: 'velnara',
+    name: 'Velnara',
+    title: 'Bolt Dancer',
+    stars: 3,
+    element: 'Lightning',
+    passiveText: 'Lightning cards deal +15% more damage.',
+    passive: { elementalAttackPct: { Lightning: 0.15 } },
+    portraitGradient: 'from-yellow-800 via-amber-600 to-yellow-950',
+    portraitIcon: '⚡',
+  },
+
+  crystalis: {
+    id: 'crystalis',
+    name: 'Crystalis',
+    title: 'Frostborn',
+    stars: 3,
+    element: 'Ice',
+    passiveText: 'Ice cards deal +15% more damage.',
+    passive: { elementalAttackPct: { Ice: 0.15 } },
+    portraitGradient: 'from-cyan-800 via-sky-700 to-cyan-950',
+    portraitIcon: '❄️',
+  },
+
+  ironfang: {
+    id: 'ironfang',
+    name: 'Ironfang',
+    title: 'Forgeborn',
+    stars: 3,
+    element: 'Metal',
+    passiveText: 'Metal cards deal +15% more damage.',
+    passive: { elementalAttackPct: { Metal: 0.15 } },
+    portraitGradient: 'from-slate-700 via-zinc-600 to-slate-900',
+    portraitIcon: '⚙️',
+  },
 };
 
 export const ALL_CHARACTERS = Object.values(CHARACTER_DATABASE);
