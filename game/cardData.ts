@@ -385,7 +385,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     maxHp: 95,
     rarity: "Common",
     attackText: "Deal 18 damage, plus 4 per different element type among your allies.",
-    passiveText: "No element. Grows stronger with each unique element type on your team.",
+    passiveText: "Elemental allies gain +3 attack.",
   },
 
   prism_ward: {

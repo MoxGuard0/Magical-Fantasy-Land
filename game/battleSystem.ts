@@ -152,6 +152,11 @@ function applyPassiveBonuses(
           attacker.maxHp += 5;
         }
         break;
+      case 'elemental_herald':
+        if (attacker.element) {
+          attacker.attackBonus += 3;
+        }
+        break;
     }
   }
 
