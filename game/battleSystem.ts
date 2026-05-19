@@ -72,7 +72,8 @@ function applyHeal(
 // Apply passive bonuses from ally auras before each attack
 function applyPassiveBonuses(
   attacker: CardInstance,
-  mySlots: (CardInstance | null)[]
+  mySlots: (CardInstance | null)[],
+  events: DamageEvent[]
 ): void {
   // Reset transient bonuses (crit chance/damage are reset each attack)
   attacker.attackBonus = 0;
@@ -92,11 +93,50 @@ function applyPassiveBonuses(
         attacker.critDamageBonus += 0.15;
         break;
       case 'ember_fox':
-        // ember fox makes crits deal 30% more - applied via critDamageBonus
         attacker.critDamageBonus += 0.30;
         break;
       case 'wind_dancer':
         attacker.dodgeChance = Math.max(attacker.dodgeChance, 0.10);
+        break;
+      case 'ember_monk':
+        attacker.attackBonus += 2;
+        break;
+      case 'magma_brute':
+        attacker.maxHp += 10;
+        break;
+      case 'tidal_priest':
+        applyHeal(attacker, 4, events);
+        break;
+      case 'frost_sniper':
+        attacker.critChanceBonus += 0.05;
+        break;
+      case 'stone_guardian':
+        attacker.damageReduction += 5;
+        break;
+      case 'quake_titan':
+        attacker.attackBonus += 4;
+        break;
+      case 'storm_rogue':
+        attacker.dodgeChance = Math.min(attacker.dodgeChance + 0.08, 0.75);
+        break;
+      case 'zephyr_fox':
+        attacker.attackBonus += 2;
+        break;
+      case 'thunder_alchemist':
+        attacker.attackBonus += 1;
+        break;
+      case 'obsidian_turtle':
+        attacker.damageReduction += 6;
+        break;
+      case 'steam_engineer':
+        attacker.attackBonus += 2;
+        break;
+      case 'ash_tempest':
+        attacker.attackBonus += 4;
+        break;
+      case 'worldbloom':
+        attacker.attackBonus += 2;
+        attacker.maxHp += 5;
         break;
     }
   }
@@ -125,7 +165,9 @@ function executeAttack(
     dmgEvents: DamageEvent[]
   ) => void
 ): void {
-  applyPassiveBonuses(attacker, mySlots);
+  const events: DamageEvent[] = [];
+
+  applyPassiveBonuses(attacker, mySlots, events);
 
   const aliveEnemies = getAliveCards(theirSlots);
   const aliveAllies = getAliveCards(mySlots);
@@ -143,8 +185,6 @@ function executeAttack(
     a => a.defId === 'vampire_knight' && a.currentHp < a.maxHp * 0.5 && a.instanceId !== attacker.instanceId
   );
   const hasLifesteal = attacker.defId === 'vampire_knight' || vkActive;
-
-  const events: DamageEvent[] = [];
 
   switch (attacker.defId) {
     case 'ember_monk': {

@@ -1,0 +1,140 @@
+case 'zephyr_fox': {
+  const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
+
+  if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+
+  attacker.dodgeChance = 0.5;
+
+  addFrame(`${attacker.name} dances through the wind!${crit}`, 'attack', attacker.instanceId, events);
+  break;
+}
+
+case 'thunder_alchemist': {
+  let dmg = 26 + attacker.attackBonus;
+
+  if (frontmost && (frontmost.poisonStacks > 0 || frontmost.stunned)) {
+    dmg += 18;
+  }
+
+  dmg = Math.floor(dmg * critMult);
+
+  if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+
+  addFrame(`${attacker.name} detonates unstable energy!${crit}`, 'attack', attacker.instanceId, events);
+  break;
+}
+
+case 'obsidian_turtle': {
+  const dmg = Math.floor((16 + attacker.attackBonus) * critMult);
+
+  if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+
+  attacker.damageReduction += 12;
+
+  addFrame(`${attacker.name} hardens its obsidian shell!${crit}`, 'attack', attacker.instanceId, events);
+  break;
+}
+
+case 'steam_engineer': {
+  const dmg = Math.floor((24 + attacker.attackBonus) * critMult);
+
+  if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+
+  aliveAllies.forEach(a => applyHeal(a, 6, events));
+
+  addFrame(`${attacker.name} vents restorative steam!${crit}`, 'attack', attacker.instanceId, events);
+  break;
+}
+
+case 'ash_tempest': {
+  const dmg = Math.floor((30 + attacker.attackBonus) * critMult);
+
+  aliveEnemies.forEach(e => {
+    applyDmg(e, dmg, events, isCrit);
+
+    if (e.poisonStacks > 0) {
+      e.stunned = true;
+    }
+  });
+
+  addFrame(`${attacker.name} blankets the battlefield in ash!${crit}`, 'attack', attacker.instanceId, events);
+  break;
+}
+
+case 'worldbloom': {
+  aliveEnemies.forEach(e => applyDmg(e, 20, events, isCrit));
+  aliveAllies.forEach(a => applyHeal(a, 20, events));
+
+  addFrame(`${attacker.name} awakens elemental life itself!`, 'attack', attacker.instanceId, events);
+  break;
+}
+
+Passive Aura Logic (applyPassiveBonuses)
+case 'ember_monk':
+  attacker.attackBonus += 2;
+  break;
+
+case 'magma_brute':
+  attacker.maxHp += 10;
+  break;
+
+case 'tidal_priest':
+  applyHeal(attacker, 4, events);
+  break;
+
+case 'frost_sniper':
+  attacker.critChance = (attacker.critChance || 0) + 0.05;
+  break;
+
+case 'stone_guardian':
+  attacker.damageReduction += 5;
+  break;
+
+case 'quake_titan':
+  attacker.attackBonus += 4;
+  break;
+
+case 'storm_rogue':
+  attacker.dodgeChance = Math.min((attacker.dodgeChance || 0) + 0.08, 0.75);
+  break;
+
+case 'zephyr_fox':
+  attacker.attackBonus += 2;
+  break;
+
+case 'thunder_alchemist':
+  attacker.attackBonus += 1;
+  break;
+
+case 'obsidian_turtle':
+  attacker.damageReduction += 6;
+  break;
+
+case 'steam_engineer':
+  attacker.attackBonus += 2;
+  break;
+
+case 'ash_tempest':
+  attacker.attackBonus += 4;
+  break;
+
+case 'worldbloom':
+  attacker.attackBonus += 2;
+  attacker.maxHp += 5;
+  break;
+
+Death Passive Logic (processDeaths)
+if (dead.defId === 'phoenix_knight' && !dead.hasRevived) {
+  dead.hasRevived = true;
+  dead.hp = 40;
+  addFrame(`${dead.name} rises from the ashes!`, 'heal', dead.instanceId, events);
+  return;
+}
+
+if (dead.defId === 'grave_moss') {
+  const allies = deadTeam.filter(c => c.hp > 0);
+
+  allies.forEach(a => {
+    applyHeal(a, 10, events);
+  });
+}
