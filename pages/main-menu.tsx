@@ -91,7 +91,7 @@ export default function MainMenu() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
           >
-            Auto Battler Roguelike
+            Auto Battler Roguelite Gacha Card Game
           </motion.p>
           <motion.h1
             className="cinzel text-6xl md:text-8xl font-black text-foreground leading-none"
