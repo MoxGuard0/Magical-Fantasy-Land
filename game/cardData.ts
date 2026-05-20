@@ -116,7 +116,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
   },
   obsidian_turtle: {
     id: "obsidian_turtle",
-    name: "Obsidian Turtle",
+    name: "Fallen",
     maxHp: 200,
     rarity: "Rare",
     element: "Earth",
@@ -313,6 +313,17 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     attackText: "Deal 40 damage. Gain 25 armor. Immune to stun this turn.",
     passiveText:
       "Metal and Earth allies gain +6 armor and +5 damage reduction.",
+  },
+
+  // --- Ice Legendary ---
+  ice_queen: {
+    id: "ice_queen",
+    name: "Ice Queen",
+    maxHp: 160,
+    rarity: "Legendary",
+    element: "Ice",
+    attackText: "Deal 30 damage to the frontmost enemy and freeze them. Deal 12 to all others.",
+    passiveText: "Ice allies gain +8 attack and +15% crit chance. Non-Ice allies lose 5 attack.",
   },
 
   // --- No Element: Pure (unaffected by elemental auras like Worldbloom) ---

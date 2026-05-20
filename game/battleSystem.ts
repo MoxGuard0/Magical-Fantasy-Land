@@ -157,6 +157,14 @@ function applyPassiveBonuses(
           attacker.attackBonus += 3;
         }
         break;
+      case 'ice_queen':
+        if (attacker.element === 'Ice') {
+          attacker.attackBonus += 8;
+          attacker.critChanceBonus += 0.15;
+        } else {
+          attacker.attackBonus -= 5;
+        }
+        break;
       case 'null_warden':
         attacker.damageReduction += 4;
         break;
@@ -462,6 +470,19 @@ function executeAttack(
       aliveAllies.forEach(a => applyHeal(a, 20, events));
 
       addFrame(`${attacker.name} awakens elemental life itself!`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'ice_queen': {
+      const dmg = Math.floor((30 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        frontmost.stunned = true;
+      }
+      aliveEnemies
+        .filter(e => e.instanceId !== frontmost?.instanceId)
+        .forEach(e => applyDmg(e, 12, events, false));
+      addFrame(`${attacker.name} encases the battlefield in ice!${crit}`, 'attack', attacker.instanceId, events);
       break;
     }
 
