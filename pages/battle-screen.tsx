@@ -847,7 +847,7 @@ export default function BattleScreen() {
       <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card/60 backdrop-blur-sm">
         <button
           data-testid="button-main-menu"
-          onClick={() => { clearRun(); setLocation('/'); }}
+          onClick={() => setLocation('/')}
           className="text-muted-foreground hover:text-foreground text-sm transition-colors"
         >
           Main Menu
