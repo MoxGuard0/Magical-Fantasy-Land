@@ -28,10 +28,10 @@ import {
 const STAR_STYLES: Record<number, { label: string; color: string; glow: string; bg: string; border: string }> = {
   3: {
     label: '3★',
-    color: 'text-yellow-300',
-    glow: '0 0 20px rgba(253,224,71,0.6)',
-    bg: 'bg-yellow-950/50',
-    border: 'border-yellow-600/60',
+    color: 'text-blue-300',
+    glow: '0 0 20px rgba(147,197,253,0.6)',
+    bg: 'bg-blue-950/50',
+    border: 'border-blue-600/60',
   },
   4: {
     label: '4★',
@@ -612,7 +612,7 @@ export default function GachaScreen() {
               <p className="text-xs font-mono tracking-widest text-muted-foreground uppercase mb-3">Current Rates</p>
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { label: '3★', rate: rates.rate3, color: 'text-yellow-300', barColor: 'bg-yellow-500/60' },
+                  { label: '3★', rate: rates.rate3, color: 'text-blue-300', barColor: 'bg-blue-500/60' },
                   { label: '4★', rate: rates.rate4, color: 'text-purple-300', barColor: 'bg-purple-500' },
                   { label: '5★', rate: rates.rate5, color: 'text-amber-300', barColor: 'bg-amber-500' },
                 ].map(r => (
