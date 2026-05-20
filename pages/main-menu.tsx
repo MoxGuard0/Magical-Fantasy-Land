@@ -211,7 +211,7 @@ export default function MainMenu() {
                   Change →
                 </button>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {activeCharacters.map((char, idx) => {
                   const copies = ownedChars[char.id] ?? 1;
                   const boostPct = Math.round((getCharacterBoostMult(copies) - 1) * 100);
@@ -219,32 +219,33 @@ export default function MainMenu() {
                   return (
                     <div
                       key={char.id}
-                      className={`flex items-center gap-3 p-2.5 rounded-lg border ${s.border} ${s.bg}`}
+                      className={`flex flex-col rounded-xl border-2 overflow-hidden ${s.border} ${s.bg}`}
                       style={{ boxShadow: s.glow }}
                     >
-                      <div className={`relative w-12 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-gradient-to-b ${char.portraitGradient} flex items-center justify-center`}>
-                        <span className="text-xl">{char.portraitIcon}</span>
+                      <div className={`relative w-full h-36 bg-gradient-to-b ${char.portraitGradient} flex items-center justify-center`}>
+                        <span className="text-4xl">{char.portraitIcon}</span>
                         <img
                           src={`/character_art/${char.id}.png`}
                           alt={char.name}
                           className="absolute inset-0 w-full h-full object-cover object-top"
                           onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                         />
+                        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-0.5">
-                          <span className={`cinzel font-black text-sm ${s.color}`}>{char.name}</span>
-                          <span className={`text-[10px] font-mono font-bold border rounded px-1 ${SLOT_COLORS[idx]}`}
+                      <div className="p-2">
+                        <div className="flex items-center gap-1 flex-wrap mb-0.5">
+                          <span className={`cinzel font-black text-[10px] leading-tight ${s.color}`}>{char.name}</span>
+                          <span className={`text-[8px] font-mono font-bold border rounded px-0.5 ${SLOT_COLORS[idx]}`}
                             style={{ borderColor: 'currentColor', opacity: 0.7 }}>
                             #{idx + 1}
                           </span>
                           {boostPct > 0 && (
-                            <span className="text-[10px] text-blue-400 font-mono bg-blue-950/50 border border-blue-700/40 px-1 rounded">
+                            <span className="text-[8px] text-blue-400 font-mono bg-blue-950/50 border border-blue-700/40 px-0.5 rounded">
                               +{boostPct}%
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground/70 leading-snug">{char.passiveText}</p>
+                        <p className="text-[8px] text-muted-foreground/70 leading-snug line-clamp-2">{char.passiveText}</p>
                       </div>
                     </div>
                   );

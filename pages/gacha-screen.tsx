@@ -481,29 +481,29 @@ export default function GachaScreen() {
                 animate={{ opacity: 1, y: 0 }}
               >
                 <p className="text-[10px] font-mono tracking-widest text-muted-foreground/50 uppercase">Active Characters</p>
-                <div className="flex gap-2 flex-wrap">
+                <div className="grid grid-cols-3 gap-2">
                   {activeChars.map((char, idx) => {
                     const copies = ownedChars[char.id] ?? 1;
                     const boostPct = Math.round((getCharacterBoostMult(copies) - 1) * 100);
                     return (
                       <motion.div
                         key={char.id}
-                        className={`flex items-center gap-2 p-2 rounded-lg border flex-1 min-w-0 ${STAR_STYLES[char.stars].border} ${STAR_STYLES[char.stars].bg}`}
+                        className={`flex flex-col rounded-xl border-2 overflow-hidden ${STAR_STYLES[char.stars].border} ${STAR_STYLES[char.stars].bg}`}
                         style={{ boxShadow: STAR_STYLES[char.stars].glow }}
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: idx * 0.05 }}
                       >
-                        <CharacterPortrait character={char} size="sm" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`cinzel font-bold text-xs ${STAR_STYLES[char.stars].color}`}>{char.name}</span>
-                            <span className={`text-[9px] font-mono border rounded px-1 ${SLOT_BADGES[idx]} ${SLOT_COLORS[idx]}`}>#{idx + 1}</span>
+                        <CharacterPortrait character={char} size="lg" />
+                        <div className="p-2">
+                          <div className="flex items-center gap-1 flex-wrap mb-0.5">
+                            <span className={`cinzel font-bold text-[10px] leading-tight ${STAR_STYLES[char.stars].color}`}>{char.name}</span>
+                            <span className={`text-[8px] font-mono border rounded px-0.5 ${SLOT_BADGES[idx]} ${SLOT_COLORS[idx]}`}>#{idx + 1}</span>
                             {boostPct > 0 && (
-                              <span className="text-[9px] text-blue-400 font-mono">+{boostPct}%</span>
+                              <span className="text-[8px] text-blue-400 font-mono">+{boostPct}%</span>
                             )}
                           </div>
-                          <p className="text-[9px] text-muted-foreground/60 leading-snug truncate">{char.passiveText}</p>
+                          <p className="text-[8px] text-muted-foreground/60 leading-snug line-clamp-2">{char.passiveText}</p>
                         </div>
                       </motion.div>
                     );
