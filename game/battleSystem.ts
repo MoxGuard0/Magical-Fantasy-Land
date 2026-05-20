@@ -4,6 +4,7 @@
 
 import { CardInstance } from './types';
 import { CARD_DATABASE } from './cardData';
+import { CharacterPassiveEffect } from './characters';
 
 export interface DamageEvent {
   targetId: string;
@@ -724,14 +725,39 @@ function processDeaths(
 
 // --- Wave-Start Passive Phase ---
 
+interface ActiveCharPassive {
+  passive: CharacterPassiveEffect;
+  boostMult: number;
+}
+
 function processWaveStart(
   playerSlots: (CardInstance | null)[],
   enemySlots: (CardInstance | null)[],
-  addFrame: (logText: string, logType: BattleFrame['logType'], activeId: string | null, dmgEvents: DamageEvent[]) => void
+  addFrame: (logText: string, logType: BattleFrame['logType'], activeId: string | null, dmgEvents: DamageEvent[]) => void,
+  activeCharPassives: ActiveCharPassive[] = []
 ): void {
   const playerAlive = getAliveCards(playerSlots);
   const enemyAlive = getAliveCards(enemySlots);
   const events: DamageEvent[] = [];
+
+  // Apply character wave-start passives
+  for (const { passive, boostMult } of activeCharPassives) {
+    if (passive.waveStartHeal) {
+      const healAmount = Math.round(passive.waveStartHeal * boostMult);
+      playerAlive.forEach(a => applyHeal(a, healAmount, events));
+    }
+    if (passive.waveStartPoisonAll) {
+      const stacks = Math.round(passive.waveStartPoisonAll * boostMult);
+      const poisonEvents: DamageEvent[] = [];
+      enemyAlive.forEach(e => {
+        e.poisonStacks = Math.min(e.poisonStacks + stacks, 9);
+        poisonEvents.push({ targetId: e.instanceId, amount: 0, isHeal: false, isCrit: false });
+      });
+      if (poisonEvents.length > 0) {
+        addFrame('A toxic miasma poisons all enemies before battle!', 'passive', null, []);
+      }
+    }
+  }
 
   for (const card of playerAlive) {
     switch (card.defId) {
@@ -819,7 +845,8 @@ function processWaveStart(
 
 export function simulateBattle(
   initialPlayerSlots: (CardInstance | null)[],
-  initialEnemySlots: (CardInstance | null)[]
+  initialEnemySlots: (CardInstance | null)[],
+  activeCharPassives: ActiveCharPassive[] = []
 ): BattleFrame[] {
   const frames: BattleFrame[] = [];
 
@@ -843,7 +870,7 @@ export function simulateBattle(
   };
 
   addFrame('Battle begins!', 'system', null, []);
-  processWaveStart(playerSlots, enemySlots, addFrame);
+  processWaveStart(playerSlots, enemySlots, addFrame, activeCharPassives);
 
   const MAX_ROUNDS = 40;
 

@@ -12,6 +12,8 @@ export interface CharacterPassiveEffect {
   doubleCritElements?: string[];
   globalCritDamageBonus?: number;
   iceCritDamageBonus?: number;
+  waveStartHeal?: number;
+  waveStartPoisonAll?: number;
 }
 
 export interface CharacterDef {
@@ -213,6 +215,22 @@ export const CHARACTER_DATABASE: Record<string, CharacterDef> = {
     },
     portraitGradient: 'from-cyan-700 via-sky-500 to-indigo-900',
     portraitIcon: '🧊',
+  },
+
+  cantarella: {
+    id: 'cantarella',
+    name: 'Cantarella',
+    title: 'Abyssal Siren',
+    stars: 5,
+    element: 'Water',
+    passiveText: 'Water cards deal +30% more damage. At wave start, heal all allies for 12 HP and apply 2 poison stacks to all enemies.',
+    passive: {
+      elementalAttackPct: { Water: 0.30 },
+      waveStartHeal: 12,
+      waveStartPoisonAll: 2,
+    },
+    portraitGradient: 'from-blue-800 via-teal-600 to-blue-950',
+    portraitIcon: '🐙',
   },
 };
 

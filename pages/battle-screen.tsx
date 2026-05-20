@@ -764,7 +764,11 @@ export default function BattleScreen() {
     setPlayerSlots(boostedPlayerSlots);
     setLogs([]);
     setFloatingNumbers([]);
-    const battleFrames = simulateBattle(boostedPlayerSlots, newEnemySlots);
+    const charPassives = activeCharacters.map(char => ({
+      passive: char.passive,
+      boostMult: getCharacterBoostMult(ownedChars[char.id] ?? 1),
+    }));
+    const battleFrames = simulateBattle(boostedPlayerSlots, newEnemySlots, charPassives);
     setFrames(battleFrames);
     setFrameIndex(0);
     setPhase('battling');
