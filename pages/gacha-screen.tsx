@@ -679,7 +679,7 @@ export default function GachaScreen() {
       <AnimatePresence>
         {results && !pulling && (
           <motion.div
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/85 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto bg-black/85 backdrop-blur-sm py-10"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
