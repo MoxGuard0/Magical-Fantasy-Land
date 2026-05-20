@@ -77,25 +77,23 @@ function CharacterPortrait({
   size?: 'sm' | 'md' | 'lg';
   dimmed?: boolean;
 }) {
-  const sizeClass = size === 'sm' ? 'w-12 h-14' : size === 'lg' ? 'w-24 h-28' : 'w-16 h-20';
+  const sizeClass = size === 'sm' ? 'w-16 h-20' : size === 'lg' ? 'w-full h-44' : 'w-full h-32';
+  const iconSize = size === 'sm' ? 'text-3xl' : 'text-5xl';
   return (
-    <div
-      className={`relative ${sizeClass} rounded-lg overflow-hidden flex-shrink-0 ${dimmed ? 'opacity-30 grayscale' : ''}`}
-    >
+    <div className={`relative ${sizeClass} rounded-lg overflow-hidden flex-shrink-0 ${dimmed ? 'opacity-30 grayscale' : ''}`}>
+      {/* Gradient + icon as fallback background */}
+      <div className={`absolute inset-0 bg-gradient-to-b ${character.portraitGradient} flex items-center justify-center`}>
+        <span className={iconSize}>{character.portraitIcon}</span>
+      </div>
+      {/* PNG art on top */}
       <img
-        src={`/char-art/${character.id}.png`}
+        src={`/card-art/${character.id}.png`}
         alt={character.name}
-        className="w-full h-full object-cover"
+        className="absolute inset-0 w-full h-full object-cover object-top"
         onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
       />
-      <div className={`absolute inset-0 bg-gradient-to-b ${character.portraitGradient} flex items-center justify-center`}
-        style={{ zIndex: -1 }}
-      />
-      <div className={`absolute inset-0 bg-gradient-to-b ${character.portraitGradient} flex items-center justify-center`}>
-        <span className={size === 'sm' ? 'text-2xl' : size === 'lg' ? 'text-4xl' : 'text-3xl'}>
-          {character.portraitIcon}
-        </span>
-      </div>
+      {/* Subtle bottom fade */}
+      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
     </div>
   );
 }
@@ -129,14 +127,15 @@ function PullCard({ result, index }: { result: PullResult; index: number }) {
 
       <StarRow stars={result.stars} />
 
-      <div className={`w-20 h-24 rounded-lg overflow-hidden bg-gradient-to-b ${result.character.portraitGradient} flex items-center justify-center`}>
+      <div className={`w-full h-36 rounded-lg overflow-hidden relative bg-gradient-to-b ${result.character.portraitGradient} flex items-center justify-center`}>
+        <span className="text-5xl">{result.character.portraitIcon}</span>
         <img
-          src={`/char-art/${result.character.id}.png`}
+          src={`/card-art/${result.character.id}.png`}
           alt={result.character.name}
-          className="w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover object-top"
           onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
         />
-        <span className="text-4xl absolute">{result.character.portraitIcon}</span>
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
       </div>
 
       <div className="text-center">
@@ -310,7 +309,7 @@ function InventoryTab({
                     key={char.id}
                     onClick={() => isOwned && onSelect(char.id)}
                     disabled={!isOwned}
-                    className={`relative flex items-start gap-3 p-3 rounded-xl border-2 text-left transition-all
+                    className={`relative flex flex-col rounded-xl border-2 text-left transition-all overflow-hidden
                       ${isActive
                         ? `${s.border} ${s.bg}`
                         : isOwned
@@ -321,9 +320,9 @@ function InventoryTab({
                     whileHover={isOwned ? { scale: 1.02 } : {}}
                     whileTap={isOwned ? { scale: 0.98 } : {}}
                   >
-                    <CharacterPortrait character={char} size="sm" dimmed={!isOwned} />
+                    <CharacterPortrait character={char} size="lg" dimmed={!isOwned} />
 
-                    <div className="flex-1 min-w-0">
+                    <div className="p-2.5 flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
                         <span className={`text-xs font-bold cinzel ${isOwned ? s.color : 'text-muted-foreground/40'}`}>
                           {char.name}
@@ -353,8 +352,8 @@ function InventoryTab({
                       </div>
                     )}
                     {!isOwned && (
-                      <div className="absolute inset-0 flex items-center justify-center rounded-xl">
-                        <span className="text-[10px] text-muted-foreground/30 font-mono tracking-widest">NOT OBTAINED</span>
+                      <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/40">
+                        <span className="text-[10px] text-muted-foreground/60 font-mono tracking-widest">NOT OBTAINED</span>
                       </div>
                     )}
                   </motion.button>

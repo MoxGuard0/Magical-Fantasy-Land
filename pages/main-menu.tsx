@@ -222,8 +222,14 @@ export default function MainMenu() {
                       className={`flex items-center gap-3 p-2.5 rounded-lg border ${s.border} ${s.bg}`}
                       style={{ boxShadow: s.glow }}
                     >
-                      <div className={`w-10 h-12 rounded bg-gradient-to-b ${char.portraitGradient} flex items-center justify-center flex-shrink-0`}>
+                      <div className={`relative w-12 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-gradient-to-b ${char.portraitGradient} flex items-center justify-center`}>
                         <span className="text-xl">{char.portraitIcon}</span>
+                        <img
+                          src={`/card-art/${char.id}.png`}
+                          alt={char.name}
+                          className="absolute inset-0 w-full h-full object-cover object-top"
+                          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
