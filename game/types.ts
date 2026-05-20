@@ -73,4 +73,5 @@ export interface RunSaveData {
   enemyChips: EnemyChip[];
   runStarsEarned: number;
   savedAt: number;
+  activeCharacterIds?: string[];
 }

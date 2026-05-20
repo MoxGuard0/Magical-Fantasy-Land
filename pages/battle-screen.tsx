@@ -16,7 +16,7 @@ import {
 import { generateEnemyWave, EnemyModifiers } from '@/game/enemyGenerator';
 import { audio } from '@/game/audio';
 import { addStars, starsForWave } from '@/game/gacha';
-import { getActiveCharacters, applyCharacterPassive, CharacterDef, loadOwnedCharacters, getCharacterBoostMult } from '@/game/characters';
+import { getActiveCharacters, applyCharacterPassive, CharacterDef, loadOwnedCharacters, getCharacterBoostMult, CHARACTER_DATABASE } from '@/game/characters';
 
 // --- Chip System ---
 const CHIP_POOL: EnemyChip[] = [
@@ -580,11 +580,19 @@ export default function BattleScreen() {
       setPlayerSlots(saved.playerSlots);
       setEnemyChips(saved.enemyChips);
       setRunStarsEarned(saved.runStarsEarned);
+      if (saved.activeCharacterIds && saved.activeCharacterIds.length > 0) {
+        const restoredChars = saved.activeCharacterIds
+          .map((id: string) => CHARACTER_DATABASE[id])
+          .filter(Boolean) as CharacterDef[];
+        setActiveCharacters(restoredChars);
+      } else {
+        setActiveCharacters(getActiveCharacters());
+      }
     } else {
       setPlayerSlots([...pickRandomCommons(3).map(id => createCardInstance(id, true)), null]);
+      setActiveCharacters(getActiveCharacters());
     }
     setPhase('prepare');
-    setActiveCharacters(getActiveCharacters());
   }, []);
 
   // Auto-scroll log
@@ -778,7 +786,7 @@ export default function BattleScreen() {
 
   function finishReward(newSlots: (CardInstance | null)[]) {
     const restoredSlots = newSlots.map(c => (c ? restoreCard(c) : null));
-    saveRun({ wave: wave + 1, playerSlots: restoredSlots, enemyChips, runStarsEarned });
+    saveRun({ wave: wave + 1, playerSlots: restoredSlots, enemyChips, runStarsEarned, activeCharacterIds: activeCharacters.map(c => c.id) });
     setPlayerSlots(restoredSlots);
     setRewardDef(null);
     setReplacingCard(false);
@@ -812,7 +820,7 @@ export default function BattleScreen() {
   function handleSkipReward() {
     addLog('Reward skipped.', 'system');
     const restoredSlots = playerSlots.map(c => (c ? restoreCard(c) : null));
-    saveRun({ wave: wave + 1, playerSlots: restoredSlots, enemyChips, runStarsEarned });
+    saveRun({ wave: wave + 1, playerSlots: restoredSlots, enemyChips, runStarsEarned, activeCharacterIds: activeCharacters.map(c => c.id) });
     setPlayerSlots(restoredSlots);
     setRewardDef(null);
     setReplacingCard(false);
