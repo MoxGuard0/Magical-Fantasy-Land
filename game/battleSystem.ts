@@ -79,7 +79,7 @@ function applyPassiveBonuses(
   // Reset transient bonuses each attack so passive auras don't stack infinitely
   attacker.attackBonus = attacker.permanentAttackBonus ?? 0;
   attacker.critChanceBonus = attacker.permanentCritBonus ?? 0;
-  attacker.critDamageBonus = 0;
+  attacker.critDamageBonus = attacker.permanentCritDamageBonus ?? 0;
   attacker.damageReduction = attacker.permanentDamageReduction ?? 0;
   attacker.dodgeChance = Math.max(attacker.dodgeChance, attacker.permanentDodgeChance ?? 0);
 
@@ -972,6 +972,7 @@ export function createCardInstance(defId: string, isPlayer: boolean): CardInstan
     permanentDamageReduction: 0,
     permanentAttackBonus: 0,
     permanentCritBonus: 0,
+    permanentCritDamageBonus: 0,
     characterAttackMult: 1.0,
     characterDoubleCrit: false,
     damageTakenMult: 1.0,

@@ -36,6 +36,7 @@ export interface CardInstance {
   permanentDamageReduction: number;
   permanentAttackBonus: number;
   permanentCritBonus: number;
+  permanentCritDamageBonus: number;
   characterAttackMult: number;
   characterDoubleCrit: boolean;
   damageTakenMult: number;

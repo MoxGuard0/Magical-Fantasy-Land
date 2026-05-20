@@ -737,6 +737,7 @@ export default function BattleScreen() {
       for (const card of boostedPlayerSlots) {
         if (!card) continue;
         card.permanentCritBonus = 0;
+        card.permanentCritDamageBonus = 0;
         card.characterAttackMult = 1.0;
         card.characterDoubleCrit = false;
         card.permanentDodgeChance = 0;

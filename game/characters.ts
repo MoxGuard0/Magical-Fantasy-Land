@@ -10,6 +10,8 @@ export interface CharacterPassiveEffect {
   enemyDamageTakenPct?: number;
   reviveWeakestAfterWave?: boolean;
   doubleCritElements?: string[];
+  globalCritDamageBonus?: number;
+  iceCritDamageBonus?: number;
 }
 
 export interface CharacterDef {
@@ -196,6 +198,22 @@ export const CHARACTER_DATABASE: Record<string, CharacterDef> = {
     portraitGradient: 'from-slate-700 via-zinc-600 to-slate-900',
     portraitIcon: '⚙️',
   },
+
+  carlotta: {
+    id: 'carlotta',
+    name: 'Carlotta',
+    title: 'Glacial Sovereign',
+    stars: 5,
+    element: 'Ice',
+    passiveText: 'Ice cards deal +30% more damage and deal double damage on crits. All cards gain +0.5× crit damage.',
+    passive: {
+      elementalAttackPct: { Ice: 0.30 },
+      doubleCritElements: ['Ice'],
+      globalCritDamageBonus: 0.5,
+    },
+    portraitGradient: 'from-cyan-700 via-sky-500 to-indigo-900',
+    portraitIcon: '🧊',
+  },
 };
 
 export const ALL_CHARACTERS = Object.values(CHARACTER_DATABASE);
@@ -311,5 +329,13 @@ export function applyCharacterPassive(
 
   if (passive.doubleCritElements && card.element && passive.doubleCritElements.includes(card.element)) {
     card.characterDoubleCrit = true;
+  }
+
+  if (passive.globalCritDamageBonus) {
+    card.permanentCritDamageBonus = (card.permanentCritDamageBonus ?? 0) + passive.globalCritDamageBonus * boostMult;
+  }
+
+  if (passive.iceCritDamageBonus && card.element === 'Ice') {
+    card.permanentCritDamageBonus = (card.permanentCritDamageBonus ?? 0) + passive.iceCritDamageBonus * boostMult;
   }
 }
