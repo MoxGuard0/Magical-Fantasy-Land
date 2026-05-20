@@ -571,6 +571,7 @@ export default function BattleScreen() {
   const [activeCharacters, setActiveCharacters] = useState<CharacterDef[]>([]);
 
   const logEndRef = useRef<HTMLDivElement>(null);
+  const logContainerRef = useRef<HTMLDivElement>(null);
 
   // Initialize — resume saved run or start fresh
   useEffect(() => {
@@ -595,9 +596,10 @@ export default function BattleScreen() {
     setPhase('prepare');
   }, []);
 
-  // Auto-scroll log
+  // Auto-scroll log — scroll only within the container, not the whole page
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = logContainerRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [logs]);
 
   const addLog = useCallback((text: string, type: LogEntry['type']) => {
@@ -1012,16 +1014,15 @@ export default function BattleScreen() {
         </div>
 
         {/* Battle log */}
-        <div className="w-64 flex flex-col border-l border-border bg-card/40 max-h-[75vh] sticky top-0">
+        <div className="w-64 flex flex-col border-l border-border bg-card/40 self-stretch">
           <div className="px-3 py-2 border-b border-border flex-shrink-0">
             <p className="text-xs font-mono text-muted-foreground tracking-widest uppercase">Battle Log</p>
           </div>
-          <div className="overflow-y-auto px-3 py-2 space-y-1.5 min-h-0 flex-1">
+          <div ref={logContainerRef} className="overflow-y-auto px-3 py-2 space-y-1.5 min-h-0 flex-1">
             {logs.length === 0 && (
               <p className="text-muted-foreground/40 text-xs italic">No events yet...</p>
             )}
             {logs.map(entry => <LogLine key={entry.id} entry={entry} />)}
-            <div ref={logEndRef} />
           </div>
         </div>
       </div>
