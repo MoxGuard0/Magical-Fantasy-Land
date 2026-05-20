@@ -87,7 +87,7 @@ function CharacterPortrait({
       </div>
       {/* PNG art on top */}
       <img
-        src={`/card-art/${character.id}.png`}
+        src={`/character_art/${character.id}.png`}
         alt={character.name}
         className="absolute inset-0 w-full h-full object-cover object-top"
         onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
@@ -130,7 +130,7 @@ function PullCard({ result, index }: { result: PullResult; index: number }) {
       <div className={`w-full h-36 rounded-lg overflow-hidden relative bg-gradient-to-b ${result.character.portraitGradient} flex items-center justify-center`}>
         <span className="text-5xl">{result.character.portraitIcon}</span>
         <img
-          src={`/card-art/${result.character.id}.png`}
+          src={`/character_art/${result.character.id}.png`}
           alt={result.character.name}
           className="absolute inset-0 w-full h-full object-cover object-top"
           onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}

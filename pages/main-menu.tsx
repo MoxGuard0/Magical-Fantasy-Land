@@ -225,7 +225,7 @@ export default function MainMenu() {
                       <div className={`relative w-12 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-gradient-to-b ${char.portraitGradient} flex items-center justify-center`}>
                         <span className="text-xl">{char.portraitIcon}</span>
                         <img
-                          src={`/card-art/${char.id}.png`}
+                          src={`/character_art/${char.id}.png`}
                           alt={char.name}
                           className="absolute inset-0 w-full h-full object-cover object-top"
                           onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
