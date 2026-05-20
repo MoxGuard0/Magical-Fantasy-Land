@@ -234,7 +234,7 @@ function CardView({
           )}
         </p>
         <span className={`text-[11px] font-bold font-mono flex-shrink-0 ${hpColor}`} style={{ whiteSpace: 'nowrap' }}>
-          ♥ {card.currentHp}
+          ♥ {Math.floor(card.currentHp)}
         </span>
       </div>
 
@@ -270,12 +270,12 @@ function CardView({
         <div className="absolute bottom-2 left-2 right-2 flex gap-1 flex-wrap">
           {card.damageReduction > 0 && (
             <div className="px-1.5 h-4 rounded-full bg-blue-800/90 flex items-center text-[8px] font-bold text-blue-200 gap-0.5">
-              🛡 {card.damageReduction}
+              🛡 {Math.floor(card.damageReduction)}
             </div>
           )}
           {card.attackBonus > 0 && (
             <div className="px-1.5 h-4 rounded-full bg-orange-800/90 flex items-center text-[8px] font-bold text-orange-200 gap-0.5">
-              ⚔ +{card.attackBonus}
+              ⚔ +{Math.floor(card.attackBonus)}
             </div>
           )}
           {card.poisonStacks > 0 && (
