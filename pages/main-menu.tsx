@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useLocation } from 'wouter';
-import { Sword, Shield, Star, Sparkles } from 'lucide-react';
+import { Sword, Shield, Star, Sparkles, Play } from 'lucide-react';
 import { audio } from '@/game/audio';
 import { loadGachaState } from '@/game/gacha';
 import { getActiveCharacters, CharacterDef, loadOwnedCharacters, getCharacterBoostMult } from '@/game/characters';
+import { loadRun, clearRun } from '@/game/runSave';
 
 const STAR_STYLES: Record<number, { color: string; glow: string; bg: string; border: string }> = {
   3: { color: 'text-yellow-300', glow: '0 0 12px rgba(253,224,71,0.4)', bg: 'bg-yellow-950/40', border: 'border-yellow-700/50' },
@@ -19,14 +20,24 @@ export default function MainMenu() {
   const [quartzStars, setQuartzStars] = useState(0);
   const [activeCharacters, setActiveCharacters] = useState<CharacterDef[]>([]);
   const [ownedChars, setOwnedChars] = useState<Record<string, number>>({});
+  const [savedWave, setSavedWave] = useState<number | null>(null);
 
   useEffect(() => {
     setQuartzStars(loadGachaState().quartzStars);
     setActiveCharacters(getActiveCharacters());
     setOwnedChars(loadOwnedCharacters());
+    const saved = loadRun();
+    setSavedWave(saved ? saved.wave : null);
   }, []);
 
   function handleStart() {
+    clearRun();
+    audio.init();
+    audio.playVictory();
+    setLocation('/battle');
+  }
+
+  function handleContinue() {
     audio.init();
     audio.playVictory();
     setLocation('/battle');
@@ -131,6 +142,31 @@ export default function MainMenu() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.75 }}
         >
+          {savedWave !== null && (
+            <motion.button
+              data-testid="button-continue-run"
+              onClick={handleContinue}
+              className="group relative px-10 py-4 bg-green-800/70 hover:bg-green-700 text-white cinzel font-bold text-xl rounded-lg
+                         border border-green-600/40 overflow-hidden transition-all duration-200"
+              style={{ boxShadow: '0 0 24px rgba(34,197,94,0.35), 0 4px 20px rgba(0,0,0,0.5)' }}
+              whileHover={{ scale: 1.05, boxShadow: '0 0 44px rgba(34,197,94,0.6), 0 4px 20px rgba(0,0,0,0.5)' }}
+              whileTap={{ scale: 0.96 }}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.7 }}
+            >
+              <span className="relative z-10 flex items-center gap-2">
+                <Play className="w-5 h-5" />
+                Continue — Wave {savedWave}
+              </span>
+              <motion.div
+                className="absolute inset-0 bg-gradient-to-r from-green-500/0 via-green-400/15 to-green-500/0"
+                animate={{ x: ['-100%', '100%'] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: 'linear' }}
+              />
+            </motion.button>
+          )}
+
           <motion.button
             data-testid="button-start-run"
             onClick={handleStart}
@@ -140,7 +176,7 @@ export default function MainMenu() {
             whileHover={{ scale: 1.05, boxShadow: '0 0 50px rgba(139,92,246,0.7), 0 4px 20px rgba(0,0,0,0.6)' }}
             whileTap={{ scale: 0.96 }}
           >
-            <span className="relative z-10">Begin Run</span>
+            <span className="relative z-10">{savedWave !== null ? 'New Run' : 'Begin Run'}</span>
             <motion.div
               className="absolute inset-0 bg-gradient-to-r from-purple-500/0 via-purple-400/20 to-purple-500/0"
               animate={{ x: ['-100%', '100%'] }}

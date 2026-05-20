@@ -57,3 +57,20 @@ export interface GameState {
   activeTurnIndex: number;
   deck: string[];
 }
+
+export type ChipType = 'vitality' | 'specter' | 'bastion' | 'wrath';
+
+export interface EnemyChip {
+  type: ChipType;
+  icon: string;
+  label: string;
+  description: string;
+}
+
+export interface RunSaveData {
+  wave: number;
+  playerSlots: (CardInstance | null)[];
+  enemyChips: EnemyChip[];
+  runStarsEarned: number;
+  savedAt: number;
+}

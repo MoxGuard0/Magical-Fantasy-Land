@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'wouter';
 import { Skull, Trophy, SkipForward, Swords, X } from 'lucide-react';
-import { CardInstance, CardDef, LogEntry } from '@/game/types';
+import { CardInstance, CardDef, LogEntry, EnemyChip, ChipType } from '@/game/types';
+import { saveRun, loadRun, clearRun } from '@/game/runSave';
 import { CARD_DATABASE, STARTER_CARDS } from '@/game/cardData';
 import {
   simulateBattle,
@@ -18,15 +19,6 @@ import { addStars, starsForWave } from '@/game/gacha';
 import { getActiveCharacters, applyCharacterPassive, CharacterDef, loadOwnedCharacters, getCharacterBoostMult } from '@/game/characters';
 
 // --- Chip System ---
-export type ChipType = 'vitality' | 'specter' | 'bastion' | 'wrath';
-
-export interface EnemyChip {
-  type: ChipType;
-  icon: string;
-  label: string;
-  description: string;
-}
-
 const CHIP_POOL: EnemyChip[] = [
   { type: 'vitality', icon: '🩸', label: 'Blood Chip', description: '+2.5% enemy max HP' },
   { type: 'specter', icon: '👻', label: 'Specter Chip', description: '+2.5% chance to not take damage' },
@@ -580,9 +572,17 @@ export default function BattleScreen() {
 
   const logEndRef = useRef<HTMLDivElement>(null);
 
-  // Initialize
+  // Initialize — resume saved run or start fresh
   useEffect(() => {
-    setPlayerSlots([...pickRandomCommons(3).map(id => createCardInstance(id, true)), null]);
+    const saved = loadRun();
+    if (saved) {
+      setWave(saved.wave);
+      setPlayerSlots(saved.playerSlots);
+      setEnemyChips(saved.enemyChips);
+      setRunStarsEarned(saved.runStarsEarned);
+    } else {
+      setPlayerSlots([...pickRandomCommons(3).map(id => createCardInstance(id, true)), null]);
+    }
     setPhase('prepare');
     setActiveCharacters(getActiveCharacters());
   }, []);
@@ -643,6 +643,7 @@ export default function BattleScreen() {
         if (playerAlive) {
           audio.playVictory();
           const earned = addStars(wave);
+
           setRunStarsEarned(prev => prev + earned);
           const legendaryBonus = activeCharacters.reduce((sum, c) => sum + (c.passive.legendaryDropBonus ?? 0), 0);
           const rewardId = pickRewardCardId(wave, legendaryBonus);
@@ -672,6 +673,7 @@ export default function BattleScreen() {
 
           setPhase('reward');
         } else {
+          clearRun();
           setPhase('gameover');
         }
       } else {
@@ -775,7 +777,9 @@ export default function BattleScreen() {
   }
 
   function finishReward(newSlots: (CardInstance | null)[]) {
-    setPlayerSlots(newSlots.map(c => (c ? restoreCard(c) : null)));
+    const restoredSlots = newSlots.map(c => (c ? restoreCard(c) : null));
+    saveRun({ wave: wave + 1, playerSlots: restoredSlots, enemyChips, runStarsEarned });
+    setPlayerSlots(restoredSlots);
     setRewardDef(null);
     setReplacingCard(false);
     setWave(prev => prev + 1);
@@ -807,8 +811,9 @@ export default function BattleScreen() {
 
   function handleSkipReward() {
     addLog('Reward skipped.', 'system');
-    // Still heal all cards between waves
-    setPlayerSlots(prev => prev.map(c => (c ? restoreCard(c) : null)));
+    const restoredSlots = playerSlots.map(c => (c ? restoreCard(c) : null));
+    saveRun({ wave: wave + 1, playerSlots: restoredSlots, enemyChips, runStarsEarned });
+    setPlayerSlots(restoredSlots);
     setRewardDef(null);
     setReplacingCard(false);
     setWave(prev => prev + 1);
@@ -817,6 +822,7 @@ export default function BattleScreen() {
   }
 
   function handleRestart() {
+    clearRun();
     setWave(1);
     setRunStarsEarned(0);
     setEnemyChips([]);
@@ -841,7 +847,7 @@ export default function BattleScreen() {
       <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card/60 backdrop-blur-sm">
         <button
           data-testid="button-main-menu"
-          onClick={() => setLocation('/')}
+          onClick={() => { clearRun(); setLocation('/'); }}
           className="text-muted-foreground hover:text-foreground text-sm transition-colors"
         >
           Main Menu
