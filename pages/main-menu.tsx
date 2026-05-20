@@ -8,7 +8,7 @@ import { getActiveCharacters, CharacterDef, loadOwnedCharacters, getCharacterBoo
 import { loadRun, clearRun } from '@/game/runSave';
 
 const STAR_STYLES: Record<number, { color: string; glow: string; bg: string; border: string }> = {
-  3: { color: 'text-yellow-300', glow: '0 0 12px rgba(253,224,71,0.4)', bg: 'bg-yellow-950/40', border: 'border-yellow-700/50' },
+  3: { color: 'text-blue-300', glow: '0 0 12px rgba(96,165,250,0.4)', bg: 'bg-blue-950/40', border: 'border-blue-700/50' },
   4: { color: 'text-purple-300', glow: '0 0 16px rgba(168,85,247,0.5)', bg: 'bg-purple-950/40', border: 'border-purple-600/60' },
   5: { color: 'text-amber-300', glow: '0 0 24px rgba(245,158,11,0.6)', bg: 'bg-amber-950/40', border: 'border-amber-500/70' },
 };
