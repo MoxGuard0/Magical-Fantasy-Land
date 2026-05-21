@@ -275,7 +275,7 @@ function executeAttack(
     // --- Fire ---
     case 'ember_monk': {
       let dmg = 24 + attacker.attackBonus;
-      if (frontmost?.poisonStacks > 0) dmg += 12;
+      if (frontmost && frontmost.poisonStacks > 0) dmg += 12;
       dmg = Math.floor(dmg * critMult);
       if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
       addFrame(`${attacker.name} strikes with burning fists for ${dmg}!${crit}`, 'attack', attacker.instanceId, events);

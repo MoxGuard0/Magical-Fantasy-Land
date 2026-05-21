@@ -91,13 +91,21 @@ export function generateEnemyWave(
       critDamageBonus: 0,
       dodgeChance: modifiers.permanentDodgeChance,
       poisonStacks: 0,
+      burnStacks: 0,
       stunned: false,
       slowStacks: 0,
+      frozenTurns: 0,
+      reflectDamage: 0,
       hasRevived: false,
       isDead: false,
       permanentDodgeChance: modifiers.permanentDodgeChance,
       permanentDamageReduction: modifiers.permanentDamageReduction,
       permanentAttackBonus: modifiers.permanentAttackBonus,
+      permanentCritBonus: 0,
+      permanentCritDamageBonus: 0,
+      characterAttackMult: 1,
+      characterDoubleCrit: false,
+      damageTakenMult: 1,
     });
   }
 
