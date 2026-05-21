@@ -1,3 +1,5 @@
+import * as _store from './userStore';
+
 export interface CharacterPassiveEffect {
   elementalAttackPct?: Partial<Record<string, number>>;
   globalAttackPct?: number;
@@ -241,31 +243,19 @@ export function getCharactersByStars(stars: 3 | 4 | 5): CharacterDef[] {
 }
 
 export function loadOwnedCharacters(): Record<string, number> {
-  try {
-    return JSON.parse(localStorage.getItem('darkRealm_ownedChars') ?? '{}');
-  } catch {
-    return {};
-  }
+  return _store.getOwnedChars();
 }
 
 export function saveOwnedCharacters(owned: Record<string, number>): void {
-  localStorage.setItem('darkRealm_ownedChars', JSON.stringify(owned));
+  _store.setOwnedChars(owned);
 }
 
 export function loadActiveCharIds(): string[] {
-  try {
-    const stored = localStorage.getItem('darkRealm_activeChars');
-    if (stored) return JSON.parse(stored);
-    const legacy = localStorage.getItem('darkRealm_activeChar');
-    if (legacy) return [legacy];
-    return [];
-  } catch {
-    return [];
-  }
+  return _store.getActiveCharIds();
 }
 
 export function saveActiveCharIds(ids: string[]): void {
-  localStorage.setItem('darkRealm_activeChars', JSON.stringify(ids.slice(0, 3)));
+  _store.setActiveCharIds(ids);
 }
 
 export function getActiveCharacters(): CharacterDef[] {

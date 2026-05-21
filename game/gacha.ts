@@ -1,4 +1,5 @@
 import { CharacterDef, pickCharacterByStars, addCharacterPull, MAX_CHAR_COPIES } from './characters';
+import { getQuartzStars, setQuartzStars, getPity4, getPity5, saveGachaAll } from './userStore';
 
 export const PULL_COST = 100;
 export const SOFT_PITY_START = 65;
@@ -31,22 +32,19 @@ export function starsForWave(wave: number): number {
 
 export function loadGachaState(): GachaState {
   return {
-    quartzStars: parseInt(localStorage.getItem('darkRealm_quartzStars') ?? '0', 10),
-    pity4Counter: parseInt(localStorage.getItem('darkRealm_pity4') ?? '0', 10),
-    pity5Counter: parseInt(localStorage.getItem('darkRealm_pity5') ?? '0', 10),
+    quartzStars: getQuartzStars(),
+    pity4Counter: getPity4(),
+    pity5Counter: getPity5(),
   };
 }
 
 export function saveGachaState(state: GachaState): void {
-  localStorage.setItem('darkRealm_quartzStars', String(state.quartzStars));
-  localStorage.setItem('darkRealm_pity4', String(state.pity4Counter));
-  localStorage.setItem('darkRealm_pity5', String(state.pity5Counter));
+  saveGachaAll(state.quartzStars, state.pity4Counter, state.pity5Counter);
 }
 
 export function addStars(wave: number): number {
   const earned = starsForWave(wave);
-  const current = parseInt(localStorage.getItem('darkRealm_quartzStars') ?? '0', 10);
-  localStorage.setItem('darkRealm_quartzStars', String(current + earned));
+  setQuartzStars(getQuartzStars() + earned);
   return earned;
 }
 
