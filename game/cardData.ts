@@ -245,7 +245,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     maxHp: 90,
     rarity: "Common",
     element: "Ice",
-    attackText: "Deal 18 damage and slow target for 1 turn.",
+    attackText: "Deal 18 damage and apply 2 Slow stacks (−20% damage).",
     passiveText: "Ice allies gain +8 max HP.",
   },
   glacier_knight: {
@@ -263,7 +263,7 @@ export const CARD_DATABASE: Record<string, CardDef> = {
     maxHp: 105,
     rarity: "Rare",
     element: "Ice",
-    attackText: "Deal 22 damage to all enemies and slow them.",
+    attackText: "Deal 22 damage to all enemies and apply 3 Slow stacks each (−30% damage).",
     passiveText: "Ice and Air allies gain +5% dodge chance.",
   },
   permafrost_titan: {

@@ -262,7 +262,8 @@ function executeAttack(
   const baseCrit = 0.05 + attacker.critChanceBonus;
   const isCrit = Math.random() < baseCrit;
   const doubleCritBonus = attacker.characterDoubleCrit && isCrit ? 2 : 1;
-  const critMult = (isCrit ? (1.5 + attacker.critDamageBonus) * doubleCritBonus : 1) * (attacker.characterAttackMult ?? 1);
+  const slowReduction = Math.max(0, 1 - Math.min(9, attacker.slowStacks ?? 0) * 0.10);
+  const critMult = (isCrit ? (1.5 + attacker.critDamageBonus) * doubleCritBonus : 1) * (attacker.characterAttackMult ?? 1) * slowReduction;
   const crit = isCrit ? ' (CRIT!)' : '';
 
   // VK ally lifesteal: computed here so we know before the attack
@@ -535,7 +536,7 @@ function executeAttack(
       const dmg = Math.floor((18 + attacker.attackBonus) * critMult);
       if (frontmost) {
         applyDmg(frontmost, dmg, events, isCrit);
-        frontmost.slowed = true;
+        frontmost.slowStacks = Math.min(9, (frontmost.slowStacks ?? 0) + 2);
       }
       addFrame(`${attacker.name} chills ${frontmost?.name} to the bone!${crit}`, 'attack', attacker.instanceId, events);
       break;
@@ -559,7 +560,7 @@ function executeAttack(
       const dmg = Math.floor((22 + attacker.attackBonus) * critMult);
       aliveEnemies.forEach(e => {
         applyDmg(e, dmg, events, isCrit);
-        e.slowed = true;
+        e.slowStacks = Math.min(9, (e.slowStacks ?? 0) + 3);
       });
       addFrame(`${attacker.name} unleashes a freezing blizzard — all slowed!${crit}`, 'attack', attacker.instanceId, events);
       break;
@@ -1075,7 +1076,7 @@ export function simulateBattle(
       if (attacker.defId === 'titanplate_juggernaut') {
         attacker.stunned = false;
         attacker.frozenTurns = 0;
-        attacker.slowed = false;
+        attacker.slowStacks = 0;
       }
 
       // Frozen check (lasts multiple turns)
@@ -1092,11 +1093,9 @@ export function simulateBattle(
         continue;
       }
 
-      // Slowed check (skip turn like a lighter stun)
-      if (attacker.slowed) {
-        attacker.slowed = false;
-        addFrame(`${attacker.name} is slowed and stumbles!`, 'system', null, []);
-        continue;
+      // Slow: decay 1 stack, damage reduction is applied inside executeAttack via critMult
+      if ((attacker.slowStacks ?? 0) > 0) {
+        attacker.slowStacks--;
       }
 
       executeAttack(attacker, playerSlots, enemySlots, addFrame);
@@ -1129,7 +1128,7 @@ export function simulateBattle(
       if (attacker.defId === 'titanplate_juggernaut') {
         attacker.stunned = false;
         attacker.frozenTurns = 0;
-        attacker.slowed = false;
+        attacker.slowStacks = 0;
       }
 
       // Frozen check
@@ -1146,11 +1145,9 @@ export function simulateBattle(
         continue;
       }
 
-      // Slowed check
-      if (attacker.slowed) {
-        attacker.slowed = false;
-        addFrame(`${attacker.name} is slowed and stumbles!`, 'system', null, []);
-        continue;
+      // Slow: decay 1 stack, damage reduction applied inside executeAttack via critMult
+      if ((attacker.slowStacks ?? 0) > 0) {
+        attacker.slowStacks--;
       }
 
       executeAttack(attacker, enemySlots, playerSlots, addFrame);
@@ -1208,7 +1205,7 @@ export function createCardInstance(defId: string, isPlayer: boolean): CardInstan
     poisonStacks: 0,
     burnStacks: 0,
     stunned: false,
-    slowed: false,
+    slowStacks: 0,
     frozenTurns: 0,
     reflectDamage: 0,
     hasRevived: false,

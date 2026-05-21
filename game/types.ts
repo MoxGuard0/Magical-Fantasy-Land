@@ -30,7 +30,7 @@ export interface CardInstance {
   poisonStacks: number;
   burnStacks: number;
   stunned: boolean;
-  slowed: boolean;
+  slowStacks: number;
   frozenTurns: number;
   reflectDamage: number;
   hasRevived: boolean;

@@ -42,7 +42,7 @@ const STATUS_EFFECTS = [
     color: 'text-purple-400',
     bg: 'bg-purple-950/40',
     border: 'border-purple-800/50',
-    desc: 'Forces the unit to skip their next turn.',
+    desc: 'Reduces the unit\'s outgoing damage by 10% per stack (max 9 stacks = −90%). Decays by 1 stack each turn. Stacks accumulate with repeated application.',
   },
   {
     icon: '↩',

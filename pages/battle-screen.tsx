@@ -117,7 +117,7 @@ function restoreCard(c: CardInstance): CardInstance {
     poisonStacks: 0,
     burnStacks: 0,
     stunned: false,
-    slowed: false,
+    slowStacks: 0,
     frozenTurns: 0,
     reflectDamage: 0,
     dodgeChance: 0,
@@ -262,7 +262,7 @@ function CardView({
       </div>
 
       {/* Status badges */}
-      {(card.poisonStacks > 0 || card.burnStacks > 0 || card.stunned || card.slowed || (card.frozenTurns ?? 0) > 0 || (card.reflectDamage ?? 0) > 0 || card.damageReduction > 0 || card.attackBonus > 0) && (
+      {(card.poisonStacks > 0 || card.burnStacks > 0 || card.stunned || (card.slowStacks ?? 0) > 0 || (card.frozenTurns ?? 0) > 0 || (card.reflectDamage ?? 0) > 0 || card.damageReduction > 0 || card.attackBonus > 0) && (
         <div className="absolute bottom-2 left-2 right-2 flex gap-1 flex-wrap">
           {card.damageReduction > 0 && (
             <div className="px-1.5 h-4 rounded-full bg-blue-800/90 flex items-center text-[8px] font-bold text-blue-200 gap-0.5">
@@ -289,9 +289,9 @@ function CardView({
               ⚡ Stun
             </div>
           )}
-          {card.slowed && (
-            <div className="px-1.5 h-4 rounded-full bg-cyan-800/80 flex items-center text-[8px] font-bold text-cyan-200">
-              🌀 Slow
+          {(card.slowStacks ?? 0) > 0 && (
+            <div className="px-1.5 h-4 rounded-full bg-purple-800/80 flex items-center text-[8px] font-bold text-purple-200 gap-0.5">
+              🌀 {card.slowStacks}
             </div>
           )}
           {(card.frozenTurns ?? 0) > 0 && (

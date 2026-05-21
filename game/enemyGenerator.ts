@@ -92,7 +92,7 @@ export function generateEnemyWave(
       dodgeChance: modifiers.permanentDodgeChance,
       poisonStacks: 0,
       stunned: false,
-      slowed: false,
+      slowStacks: 0,
       hasRevived: false,
       isDead: false,
       permanentDodgeChance: modifiers.permanentDodgeChance,
