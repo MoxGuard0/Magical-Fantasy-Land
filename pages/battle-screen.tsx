@@ -640,7 +640,6 @@ export default function BattleScreen() {
     addLog(frame.logText, frame.logType);
     addFloating(frame.damageEvents);
 
-    if (frame.logType === 'attack') audio.playAttack();
     if (frame.logType === 'death') audio.playDeath();
 
     const isLast = frameIndex === frames.length - 1;
