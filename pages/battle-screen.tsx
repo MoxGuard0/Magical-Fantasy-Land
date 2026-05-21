@@ -905,7 +905,7 @@ export default function BattleScreen() {
       {/* Enemy Chip Bar */}
       <ChipBar chips={enemyChips} />
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden min-h-0">
         {/* Arena */}
         <div className="flex-1 flex flex-col justify-center gap-3 px-4 py-2 relative">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(100,50,200,0.06)_0%,transparent_70%)] pointer-events-none" />
