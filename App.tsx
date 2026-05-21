@@ -40,7 +40,7 @@ function App() {
           setAppState('auth');
           return;
         }
-        initUser({ username: session.username, recordId: record.id }, record.fields.data ?? null);
+        initUser({ username: session.username, recordId: record.id }, record.fields.Data ?? null);
       } catch {
         // Network error — still proceed with cached data so the game stays playable offline
         setAllData(null);

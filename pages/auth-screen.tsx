@@ -23,8 +23,8 @@ export default function AuthScreen({ onSuccess }: AuthScreenProps) {
     try {
       const record = await findUserByUsername(u);
       if (!record) { setError('No account found with that username.'); return; }
-      if (record.fields.password !== p) { setError('Incorrect password.'); return; }
-      initUser({ username: u, recordId: record.id }, record.fields.data ?? null);
+      if (record.fields.Password !== p) { setError('Incorrect password.'); return; }
+      initUser({ username: u, recordId: record.id }, record.fields.Data ?? null);
       onSuccess();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Connection error. Try again.');

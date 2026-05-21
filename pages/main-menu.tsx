@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useLocation } from 'wouter';
-import { Sword, Shield, Star, Sparkles, Play } from 'lucide-react';
+import { Sword, Shield, Star, Sparkles, Play, LogOut } from 'lucide-react';
 import { audio } from '@/game/audio';
 import { loadGachaState } from '@/game/gacha';
 import { getActiveCharacters, CharacterDef, loadOwnedCharacters, getCharacterBoostMult } from '@/game/characters';
 import { loadRun, clearRun } from '@/game/runSave';
+import { getUsername, clearSession } from '@/game/userStore';
 
 const STAR_STYLES: Record<number, { color: string; glow: string; bg: string; border: string }> = {
   3: { color: 'text-blue-300', glow: '0 0 12px rgba(96,165,250,0.4)', bg: 'bg-blue-950/40', border: 'border-blue-700/50' },
@@ -21,6 +22,7 @@ export default function MainMenu() {
   const [activeCharacters, setActiveCharacters] = useState<CharacterDef[]>([]);
   const [ownedChars, setOwnedChars] = useState<Record<string, number>>({});
   const [savedWave, setSavedWave] = useState<number | null>(null);
+  const [username, setUsername] = useState('');
 
   useEffect(() => {
     setQuartzStars(loadGachaState().quartzStars);
@@ -28,7 +30,14 @@ export default function MainMenu() {
     setOwnedChars(loadOwnedCharacters());
     const saved = loadRun();
     setSavedWave(saved ? saved.wave : null);
+    setUsername(getUsername());
   }, []);
+
+  function handleLogout() {
+    clearSession();
+    setLocation('/');
+    window.location.reload();
+  }
 
   function handleStart() {
     clearRun();
@@ -123,16 +132,36 @@ export default function MainMenu() {
           </motion.p>
         </motion.div>
 
-        {/* Quartz Stars display */}
+        {/* Username + Quartz Stars row */}
         <motion.div
-          className="flex items-center gap-2 bg-amber-950/40 border border-amber-700/40 rounded-full px-5 py-2"
+          className="flex items-center gap-3 flex-wrap justify-center"
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.65 }}
         >
-          <span className="text-amber-400 text-base">✦</span>
-          <span className="text-amber-300 font-bold font-mono">{quartzStars.toLocaleString()}</span>
-          <span className="text-amber-400/60 text-xs ml-1">Quartz Stars</span>
+          {/* Quartz Stars */}
+          <div className="flex items-center gap-2 bg-amber-950/40 border border-amber-700/40 rounded-full px-5 py-2">
+            <span className="text-amber-400 text-base">✦</span>
+            <span className="text-amber-300 font-bold font-mono">{quartzStars.toLocaleString()}</span>
+            <span className="text-amber-400/60 text-xs ml-1">Quartz Stars</span>
+          </div>
+
+          {/* Username + Logout */}
+          {username && (
+            <div className="flex items-center gap-2 bg-purple-950/40 border border-purple-700/40 rounded-full pl-4 pr-1.5 py-1.5">
+              <span className="text-purple-300/70 text-[10px] tracking-widest uppercase font-bold">⚔</span>
+              <span className="text-purple-200 text-xs font-bold font-mono">{username}</span>
+              <button
+                onClick={handleLogout}
+                title="Log out"
+                className="ml-1 flex items-center gap-1 text-purple-400/60 hover:text-red-400 transition-colors
+                           bg-white/5 hover:bg-red-900/30 rounded-full px-2 py-1 text-[10px] font-semibold"
+              >
+                <LogOut className="w-3 h-3" />
+                <span className="hidden sm:inline">Logout</span>
+              </button>
+            </div>
+          )}
         </motion.div>
 
         {/* Action buttons */}

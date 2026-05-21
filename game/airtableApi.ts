@@ -9,14 +9,14 @@ const HEADERS = {
 export interface AirtableRecord {
   id: string;
   fields: {
-    username?: string;
-    password?: string;
-    data?: string;
+    Username?: string;
+    Password?: string;
+    Data?: string;
   };
 }
 
 export async function findUserByUsername(username: string): Promise<AirtableRecord | null> {
-  const filter = encodeURIComponent(`{username} = "${username}"`);
+  const filter = encodeURIComponent(`{Username} = "${username}"`);
   const resp = await fetch(`${BASE_URL}?filterByFormula=${filter}`, { headers: HEADERS });
   if (!resp.ok) throw new Error(`Airtable lookup failed (${resp.status})`);
   const json = await resp.json();
@@ -27,7 +27,7 @@ export async function createUser(username: string, password: string, data: strin
   const resp = await fetch(BASE_URL, {
     method: 'POST',
     headers: HEADERS,
-    body: JSON.stringify({ fields: { username, password, data } }),
+    body: JSON.stringify({ fields: { Username: username, Password: password, Data: data } }),
   });
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({}));
@@ -40,7 +40,7 @@ export async function updateUserData(recordId: string, data: string): Promise<vo
   const resp = await fetch(`${BASE_URL}/${recordId}`, {
     method: 'PATCH',
     headers: HEADERS,
-    body: JSON.stringify({ fields: { data } }),
+    body: JSON.stringify({ fields: { Data: data } }),
   });
   if (!resp.ok) throw new Error(`Airtable sync failed (${resp.status})`);
 }
