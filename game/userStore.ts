@@ -29,6 +29,10 @@ const DEFAULT_DATA: UserData = {
 let _data: UserData = { ...DEFAULT_DATA };
 let _session: Session | null = null;
 let _syncTimer: ReturnType<typeof setTimeout> | null = null;
+let _retryTimer: ReturnType<typeof setTimeout> | null = null;
+let _retryCount = 0;
+const MAX_RETRIES = 4;
+const RETRY_DELAYS = [2_000, 5_000, 15_000, 30_000];
 
 export function parseUserData(raw: string | undefined | null): UserData {
   if (!raw) return { ...DEFAULT_DATA };
@@ -83,15 +87,31 @@ export function setAllData(raw: string | undefined | null): void {
   _data = parseUserData(raw);
 }
 
+async function syncNow(): Promise<void> {
+  const session = _session ?? getSession();
+  if (!session) return;
+  try {
+    await updateUserData(session.recordId, JSON.stringify(_data));
+    _retryCount = 0;
+    if (_retryTimer) { clearTimeout(_retryTimer); _retryTimer = null; }
+  } catch (err) {
+    console.error(`[userStore] Airtable sync failed (attempt ${_retryCount + 1}):`, err);
+    if (_retryCount < MAX_RETRIES) {
+      const delay = RETRY_DELAYS[_retryCount];
+      _retryCount++;
+      if (_retryTimer) clearTimeout(_retryTimer);
+      _retryTimer = setTimeout(() => { _retryTimer = null; syncNow(); }, delay);
+    } else {
+      console.error('[userStore] Max retries reached — progress may not be saved.');
+    }
+  }
+}
+
 function scheduleSync(): void {
   if (_syncTimer) clearTimeout(_syncTimer);
-  _syncTimer = setTimeout(() => {
-    const session = _session ?? getSession();
-    if (!session) return;
-    updateUserData(session.recordId, JSON.stringify(_data)).catch(err =>
-      console.error('[userStore] Airtable sync failed:', err)
-    );
-  }, 800);
+  // A new change cancels any pending retry — syncNow will be called fresh
+  if (_retryTimer) { clearTimeout(_retryTimer); _retryTimer = null; _retryCount = 0; }
+  _syncTimer = setTimeout(() => { _syncTimer = null; syncNow(); }, 800);
 }
 
 // --- Quartz Stars ---
