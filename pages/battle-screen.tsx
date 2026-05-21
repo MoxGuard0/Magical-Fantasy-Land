@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'wouter';
-import { Skull, Trophy, SkipForward, Swords, X } from 'lucide-react';
+import { Skull, Trophy, SkipForward, Swords, X, BookOpen } from 'lucide-react';
+import HelpModal from '@/components/HelpModal';
 import { CardInstance, CardDef, LogEntry, EnemyChip, ChipType } from '@/game/types';
 import { saveRun, loadRun, clearRun } from '@/game/runSave';
 import { CARD_DATABASE, STARTER_CARDS } from '@/game/cardData';
@@ -872,6 +873,7 @@ export default function BattleScreen() {
 
   const totalCards = playerSlots.filter(Boolean).length;
   const deckFull = playerSlots.every(s => s !== null);
+  const [showHelp, setShowHelp] = useState(false);
 
   return (
     <div className="min-h-screen bg-background flex flex-col overflow-hidden select-none">
@@ -888,16 +890,28 @@ export default function BattleScreen() {
           <span className="text-amber-400 font-bold text-lg">Wave {wave}</span>
           <span className="text-muted-foreground text-xs ml-3">{totalCards} / 4 Cards</span>
         </div>
-        <div className="text-xs text-muted-foreground font-mono">
-          {phase === 'battling' ? (
-            <span className="text-red-400 animate-pulse">BATTLING</span>
-          ) : phase === 'prepare' ? (
-            <span className="text-green-400">READY</span>
-          ) : phase === 'reward' ? (
-            <span className="text-amber-400">REWARD</span>
-          ) : (
-            <span className="text-red-600">GAME OVER</span>
-          )}
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-muted-foreground font-mono">
+            {phase === 'battling' ? (
+              <span className="text-red-400 animate-pulse">BATTLING</span>
+            ) : phase === 'prepare' ? (
+              <span className="text-green-400">READY</span>
+            ) : phase === 'reward' ? (
+              <span className="text-amber-400">REWARD</span>
+            ) : (
+              <span className="text-red-600">GAME OVER</span>
+            )}
+          </div>
+          <button
+            onClick={() => setShowHelp(true)}
+            title="Field Guide"
+            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-purple-900/30 hover:bg-purple-800/50
+                       border border-purple-700/30 hover:border-purple-500/50 text-purple-300/70 hover:text-purple-200
+                       transition-all text-xs font-semibold"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Guide</span>
+          </button>
         </div>
       </div>
 
@@ -1070,6 +1084,17 @@ export default function BattleScreen() {
                 <h2 className="cinzel font-bold text-xl text-foreground">Wave {wave - 1} Complete!</h2>
               </div>
 
+              {/* Guide button inside reward modal */}
+              <button
+                onClick={() => setShowHelp(true)}
+                className="absolute top-4 right-14 flex items-center gap-1 px-2 py-1 rounded-lg
+                           bg-purple-900/30 hover:bg-purple-800/50 border border-purple-700/30
+                           text-purple-300/60 hover:text-purple-200 transition-all text-[11px] font-semibold"
+              >
+                <BookOpen className="w-3 h-3" />
+                Guide
+              </button>
+
               {rewardDef && !replacingCard && (
                 <>
                   <p className="text-muted-foreground text-sm -mb-1">Card reward offered:</p>
@@ -1128,6 +1153,16 @@ export default function BattleScreen() {
               )}
             </motion.div>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Help Modal */}
+      <AnimatePresence>
+        {showHelp && (
+          <HelpModal
+            onClose={() => setShowHelp(false)}
+            activeCharacters={activeCharacters}
+          />
         )}
       </AnimatePresence>
 

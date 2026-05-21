@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useLocation } from 'wouter';
-import { Sword, Shield, Star, Sparkles, Play, LogOut } from 'lucide-react';
+import { Sword, Shield, Star, Sparkles, Play, LogOut, BookOpen } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
+import HelpModal from '@/components/HelpModal';
 import { audio } from '@/game/audio';
 import { loadGachaState } from '@/game/gacha';
 import { getActiveCharacters, CharacterDef, loadOwnedCharacters, getCharacterBoostMult } from '@/game/characters';
@@ -23,6 +25,7 @@ export default function MainMenu() {
   const [ownedChars, setOwnedChars] = useState<Record<string, number>>({});
   const [savedWave, setSavedWave] = useState<number | null>(null);
   const [username, setUsername] = useState('');
+  const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     setQuartzStars(loadGachaState().quartzStars);
@@ -166,7 +169,7 @@ export default function MainMenu() {
 
         {/* Action buttons */}
         <motion.div
-          className="flex gap-4 flex-wrap justify-center"
+          className="flex gap-4 flex-wrap justify-center items-center"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.75 }}
@@ -231,6 +234,19 @@ export default function MainMenu() {
               animate={{ x: ['-100%', '100%'] }}
               transition={{ duration: 2.5, repeat: Infinity, ease: 'linear' }}
             />
+          </motion.button>
+
+          <motion.button
+            onClick={() => setShowHelp(true)}
+            className="flex items-center gap-2 px-5 py-4 bg-purple-950/50 hover:bg-purple-900/60 text-purple-300
+                       cinzel font-bold text-base rounded-lg border border-purple-700/40 hover:border-purple-500/60
+                       transition-all duration-200"
+            style={{ boxShadow: '0 0 12px rgba(139,92,246,0.15)' }}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+          >
+            <BookOpen className="w-5 h-5" />
+            Guide
           </motion.button>
         </motion.div>
 
@@ -332,6 +348,15 @@ export default function MainMenu() {
           )}
         </motion.div>
       </div>
+
+      <AnimatePresence>
+        {showHelp && (
+          <HelpModal
+            onClose={() => setShowHelp(false)}
+            activeCharacters={activeCharacters}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
