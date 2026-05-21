@@ -28,8 +28,11 @@ export interface CardInstance {
   critDamageBonus: number;
   dodgeChance: number;
   poisonStacks: number;
+  burnStacks: number;
   stunned: boolean;
   slowed: boolean;
+  frozenTurns: number;
+  reflectDamage: number;
   hasRevived: boolean;
   isDead: boolean;
   permanentDodgeChance: number;

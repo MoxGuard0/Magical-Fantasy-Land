@@ -114,8 +114,11 @@ function restoreCard(c: CardInstance): CardInstance {
     ...c,
     currentHp: c.maxHp,
     poisonStacks: 0,
+    burnStacks: 0,
     stunned: false,
     slowed: false,
+    frozenTurns: 0,
+    reflectDamage: 0,
     dodgeChance: 0,
     damageReduction: 0,
     attackBonus: 0,
@@ -258,7 +261,7 @@ function CardView({
       </div>
 
       {/* Status badges */}
-      {(card.poisonStacks > 0 || card.stunned || card.damageReduction > 0 || card.attackBonus > 0) && (
+      {(card.poisonStacks > 0 || card.burnStacks > 0 || card.stunned || card.slowed || (card.frozenTurns ?? 0) > 0 || (card.reflectDamage ?? 0) > 0 || card.damageReduction > 0 || card.attackBonus > 0) && (
         <div className="absolute bottom-2 left-2 right-2 flex gap-1 flex-wrap">
           {card.damageReduction > 0 && (
             <div className="px-1.5 h-4 rounded-full bg-blue-800/90 flex items-center text-[8px] font-bold text-blue-200 gap-0.5">
@@ -275,9 +278,29 @@ function CardView({
               ☠ {card.poisonStacks}
             </div>
           )}
+          {(card.burnStacks ?? 0) > 0 && (
+            <div className="px-1.5 h-4 rounded-full bg-red-700/90 flex items-center text-[8px] font-bold text-red-200">
+              🔥 {card.burnStacks}
+            </div>
+          )}
           {card.stunned && (
             <div className="px-1.5 h-4 rounded-full bg-yellow-700/80 flex items-center text-[8px] font-bold text-yellow-200">
               ⚡ Stun
+            </div>
+          )}
+          {card.slowed && (
+            <div className="px-1.5 h-4 rounded-full bg-cyan-800/80 flex items-center text-[8px] font-bold text-cyan-200">
+              🌀 Slow
+            </div>
+          )}
+          {(card.frozenTurns ?? 0) > 0 && (
+            <div className="px-1.5 h-4 rounded-full bg-sky-700/90 flex items-center text-[8px] font-bold text-sky-100">
+              🧊 ×{card.frozenTurns}
+            </div>
+          )}
+          {(card.reflectDamage ?? 0) > 0 && (
+            <div className="px-1.5 h-4 rounded-full bg-violet-800/90 flex items-center text-[8px] font-bold text-violet-200">
+              ↩ {card.reflectDamage}
             </div>
           )}
         </div>

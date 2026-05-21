@@ -67,8 +67,23 @@ function applyHeal(
   if (actual > 0) {
     target.currentHp += actual;
     events.push({ targetId: target.instanceId, amount: actual, isHeal: true, isCrit: false });
+    // River Serpent: gain +2 permanent attack whenever it heals
+    if (target.defId === 'river_serpent') {
+      target.permanentAttackBonus = (target.permanentAttackBonus ?? 0) + 2;
+      target.attackBonus += 2;
+    }
   }
   return actual;
+}
+
+// Trigger stun-based passives (Skycaller: +3 attack whenever an enemy is stunned)
+function triggerStunPassives(mySlots: (CardInstance | null)[]): void {
+  for (const a of getAliveCards(mySlots)) {
+    if (a.defId === 'skycaller') {
+      a.permanentAttackBonus = (a.permanentAttackBonus ?? 0) + 3;
+      a.attackBonus += 3;
+    }
+  }
 }
 
 // Apply passive bonuses from ally auras before each attack
@@ -172,6 +187,41 @@ function applyPassiveBonuses(
       case 'void_absorber':
         attacker.critChanceBonus += 0.08;
         break;
+      // --- New auras ---
+      case 'ancient_treant':
+        if (attacker.element === 'Nature') attacker.attackBonus += 4;
+        break;
+      case 'vine_walker':
+        if (attacker.element === 'Nature') attacker.maxHp += 12;
+        break;
+      case 'steel_lancer':
+        if (attacker.element === 'Metal') attacker.attackBonus += 3;
+        break;
+      case 'iron_sentinel':
+        if (attacker.element === 'Metal') attacker.damageReduction += 4;
+        break;
+      case 'forge_golem':
+        attacker.damageReduction += 3;
+        break;
+      case 'titanplate_juggernaut':
+        if (attacker.element === 'Metal' || attacker.element === 'Earth')
+          attacker.damageReduction += 11;
+        break;
+      case 'glacier_knight':
+        if (attacker.element === 'Earth' || attacker.element === 'Ice')
+          attacker.damageReduction += 5;
+        break;
+      case 'blizzard_wraith':
+        if (attacker.element === 'Ice' || attacker.element === 'Air')
+          attacker.dodgeChance = Math.min(attacker.dodgeChance + 0.05, 0.75);
+        break;
+      case 'permafrost_titan':
+        if (attacker.element === 'Ice' || attacker.element === 'Earth')
+          attacker.damageReduction += 12;
+        break;
+      case 'volt_archer':
+        if (attacker.element === 'Air') attacker.attackBonus += 2;
+        break;
     }
   }
 
@@ -215,262 +265,315 @@ function executeAttack(
   const critMult = (isCrit ? (1.5 + attacker.critDamageBonus) * doubleCritBonus : 1) * (attacker.characterAttackMult ?? 1);
   const crit = isCrit ? ' (CRIT!)' : '';
 
-  // Check if vampire knight ally lifesteal applies to all
+  // VK ally lifesteal: computed here so we know before the attack
   const vkActive = aliveAllies.some(
     a => a.defId === 'vampire_knight' && a.currentHp < a.maxHp * 0.5 && a.instanceId !== attacker.instanceId
   );
-  const hasLifesteal = attacker.defId === 'vampire_knight' || vkActive;
 
   switch (attacker.defId) {
+    // --- Fire ---
     case 'ember_monk': {
       let dmg = 24 + attacker.attackBonus;
       if (frontmost?.poisonStacks > 0) dmg += 12;
       dmg = Math.floor(dmg * critMult);
-
-      if (frontmost) {
-        applyDmg(frontmost, dmg, events, isCrit);
-      }
-
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
       addFrame(`${attacker.name} strikes with burning fists for ${dmg}!${crit}`, 'attack', attacker.instanceId, events);
       break;
     }
 
     case 'magma_brute': {
       const dmg = Math.floor((32 + attacker.attackBonus) * critMult);
-
-      if (frontmost) {
-        applyDmg(frontmost, dmg, events, isCrit);
-      }
-
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
       attacker.damageReduction += 8;
-
       addFrame(`${attacker.name} crushes ${frontmost?.name} with magma fists!${crit}`, 'attack', attacker.instanceId, events);
       break;
     }
 
     case 'inferno_witch': {
       const dmg = Math.floor((18 + attacker.attackBonus) * critMult);
-
       aliveEnemies.forEach(t => {
         applyDmg(t, dmg, events, isCrit);
         t.poisonStacks = Math.min(t.poisonStacks + 1, 9);
       });
-
       addFrame(`${attacker.name} engulfs the enemy team in flames!${crit}`, 'attack', attacker.instanceId, events);
       break;
     }
 
     case 'phoenix_knight': {
       const dmg = Math.floor((30 + attacker.attackBonus) * critMult);
-
-      if (frontmost) {
-        applyDmg(frontmost, dmg, events, isCrit);
-      }
-
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
       applyHeal(attacker, 20, events);
-
       addFrame(`${attacker.name} erupts in phoenix fire!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'tidal_priest': {
-      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
-
-      if (frontmost) {
-        applyDmg(frontmost, dmg, events, isCrit);
-      }
-
-      const weakest = aliveAllies.sort((a, b) => a.currentHp - b.currentHp)[0];
-      if (weakest) applyHeal(weakest, 16, events);
-
-      addFrame(`${attacker.name} restores the tides of life!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'frost_sniper': {
-      const dmg = Math.floor((38 + attacker.attackBonus) * critMult);
-
-      if (frontmost) {
-        applyDmg(frontmost, dmg, events, isCrit);
-
-        if (Math.random() < 0.25) {
-          frontmost.stunned = true;
-        }
-      }
-
-      addFrame(`${attacker.name} fires an icy bolt!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'river_serpent': {
-      const dmg = Math.floor((26 + attacker.attackBonus) * critMult);
-
-      if (frontmost) {
-        applyDmg(frontmost, dmg, events, isCrit);
-      }
-
-      const secondary = aliveEnemies.find(e => e.instanceId !== frontmost?.instanceId);
-      if (secondary) {
-        applyDmg(secondary, 12, events, false);
-      }
-
-      addFrame(`${attacker.name} floods the battlefield!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'monsoon_sage': {
-      aliveAllies.forEach(a => applyHeal(a, 12, events));
-
-      const randomEnemy = aliveEnemies[Math.floor(Math.random() * aliveEnemies.length)];
-      if (randomEnemy) randomEnemy.stunned = true;
-
-      addFrame(`${attacker.name} summons a violent monsoon!`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'stone_guardian': {
-      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
-
-      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
-
-      attacker.damageReduction += 15;
-
-      addFrame(`${attacker.name} fortifies itself with stone armor!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'crystal_druid': {
-      const dmg = Math.floor((24 + attacker.attackBonus) * critMult);
-
-      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
-
-      aliveAllies.forEach(a => applyHeal(a, 8, events));
-
-      addFrame(`${attacker.name} channels restorative crystal magic!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'quake_titan': {
-      const mainDmg = Math.floor((42 + attacker.attackBonus) * critMult);
-
-      if (frontmost) applyDmg(frontmost, mainDmg, events, isCrit);
-
-      aliveEnemies
-        .filter(e => e.instanceId !== frontmost?.instanceId)
-        .forEach(e => applyDmg(e, 14, events, false));
-
-      addFrame(`${attacker.name} shakes the battlefield apart!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'grave_moss': {
-      const dmg = Math.floor((18 + attacker.attackBonus) * critMult);
-
-      if (frontmost) {
-        applyDmg(frontmost, dmg, events, isCrit);
-        frontmost.poisonStacks = Math.min(frontmost.poisonStacks + 3, 9);
-      }
-
-      addFrame(`${attacker.name} infects ${frontmost?.name} with decay!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'storm_rogue': {
-      const dmg = Math.floor((28 + attacker.attackBonus) * critMult);
-
-      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
-
-      if (frontmost && Math.random() < 0.30) {
-        applyDmg(frontmost, Math.floor((18 + attacker.attackBonus) * critMult), events, isCrit);
-      }
-
-      addFrame(`${attacker.name} strikes with blinding speed!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'skycaller': {
-      const dmg = Math.floor((22 + attacker.attackBonus) * critMult);
-
-      aliveEnemies.forEach(e => {
-        applyDmg(e, dmg, events, isCrit);
-
-        if (Math.random() < 0.20) {
-          e.stunned = true;
-        }
-      });
-
-      addFrame(`${attacker.name} unleashes a thunderstorm!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'zephyr_fox': {
-      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
-
-      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
-
-      attacker.dodgeChance = 0.5;
-
-      addFrame(`${attacker.name} dances through the wind!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'thunder_alchemist': {
-      let dmg = 26 + attacker.attackBonus;
-
-      if (frontmost && (frontmost.poisonStacks > 0 || frontmost.stunned)) {
-        dmg += 18;
-      }
-
-      dmg = Math.floor(dmg * critMult);
-
-      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
-
-      addFrame(`${attacker.name} detonates unstable energy!${crit}`, 'attack', attacker.instanceId, events);
-      break;
-    }
-
-    case 'obsidian_turtle': {
-      const dmg = Math.floor((16 + attacker.attackBonus) * critMult);
-
-      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
-
-      attacker.damageReduction += 12;
-
-      addFrame(`${attacker.name} hardens its obsidian shell!${crit}`, 'attack', attacker.instanceId, events);
       break;
     }
 
     case 'steam_engineer': {
       const dmg = Math.floor((24 + attacker.attackBonus) * critMult);
-
       if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
-
       aliveAllies.forEach(a => applyHeal(a, 6, events));
-
       addFrame(`${attacker.name} vents restorative steam!${crit}`, 'attack', attacker.instanceId, events);
       break;
     }
 
     case 'ash_tempest': {
       const dmg = Math.floor((30 + attacker.attackBonus) * critMult);
-
       aliveEnemies.forEach(e => {
         applyDmg(e, dmg, events, isCrit);
+        e.burnStacks = Math.min((e.burnStacks ?? 0) + 1, 5);
+      });
+      // Burned enemies get stunned
+      aliveEnemies.filter(e => e.burnStacks > 0 && e.currentHp > 0).forEach(e => {
+        e.stunned = true;
+        triggerStunPassives(mySlots);
+      });
+      addFrame(`${attacker.name} blankets the battlefield in ash and fire!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
 
-        if (e.poisonStacks > 0) {
+    // --- Water ---
+    case 'tidal_priest': {
+      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      const weakest = [...aliveAllies].sort((a, b) => a.currentHp - b.currentHp)[0];
+      if (weakest) applyHeal(weakest, 16, events);
+      addFrame(`${attacker.name} restores the tides of life!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'frost_sniper': {
+      const dmg = Math.floor((38 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        if (Math.random() < 0.25) {
+          frontmost.stunned = true;
+          triggerStunPassives(mySlots);
+        }
+      }
+      addFrame(`${attacker.name} fires an icy bolt!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'river_serpent': {
+      const dmg = Math.floor((26 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      const secondary = aliveEnemies.find(e => e.instanceId !== frontmost?.instanceId);
+      if (secondary) applyDmg(secondary, 12, events, false);
+      addFrame(`${attacker.name} floods the battlefield!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'monsoon_sage': {
+      aliveAllies.forEach(a => applyHeal(a, 12, events));
+      const randomEnemy = aliveEnemies[Math.floor(Math.random() * aliveEnemies.length)];
+      if (randomEnemy) {
+        randomEnemy.stunned = true;
+        triggerStunPassives(mySlots);
+      }
+      addFrame(`${attacker.name} summons a violent monsoon!`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    // --- Earth ---
+    case 'stone_guardian': {
+      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      attacker.damageReduction += 15;
+      addFrame(`${attacker.name} fortifies itself with stone armor!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'quake_titan': {
+      const mainDmg = Math.floor((42 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, mainDmg, events, isCrit);
+      aliveEnemies
+        .filter(e => e.instanceId !== frontmost?.instanceId)
+        .forEach(e => applyDmg(e, 14, events, false));
+      addFrame(`${attacker.name} shakes the battlefield apart!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'obsidian_turtle': {
+      const dmg = Math.floor((16 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      attacker.damageReduction += 12;
+      attacker.reflectDamage = 12;
+      addFrame(`${attacker.name} hardens its shell — reflects the next hit!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    // --- Air ---
+    case 'storm_rogue': {
+      const dmg = Math.floor((28 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      if (frontmost && Math.random() < 0.30) {
+        applyDmg(frontmost, Math.floor((18 + attacker.attackBonus) * critMult), events, isCrit);
+      }
+      addFrame(`${attacker.name} strikes with blinding speed!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'skycaller': {
+      const dmg = Math.floor((22 + attacker.attackBonus) * critMult);
+      aliveEnemies.forEach(e => {
+        applyDmg(e, dmg, events, isCrit);
+        if (Math.random() < 0.20) {
           e.stunned = true;
+          triggerStunPassives(mySlots);
         }
       });
+      addFrame(`${attacker.name} unleashes a thunderstorm!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
 
-      addFrame(`${attacker.name} blankets the battlefield in ash!${crit}`, 'attack', attacker.instanceId, events);
+    case 'zephyr_fox': {
+      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      attacker.dodgeChance = 0.5;
+      addFrame(`${attacker.name} dances through the wind!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    // --- Nature ---
+    case 'vine_walker': {
+      const dmg = Math.floor((18 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        frontmost.poisonStacks = Math.min(frontmost.poisonStacks + 1, 9);
+      }
+      applyHeal(attacker, 8, events);
+      addFrame(`${attacker.name} lashes out with toxic vines!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'crystal_druid': {
+      const dmg = Math.floor((24 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      aliveAllies.forEach(a => applyHeal(a, 8, events));
+      // Crystal Druid passive: gain +5 armor whenever allies heal
+      attacker.permanentDamageReduction = (attacker.permanentDamageReduction ?? 0) + 5;
+      attacker.damageReduction += 5;
+      addFrame(`${attacker.name} channels restorative crystal magic!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'grave_moss': {
+      const dmg = Math.floor((18 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        frontmost.poisonStacks = Math.min(frontmost.poisonStacks + 3, 9);
+      }
+      addFrame(`${attacker.name} infects ${frontmost?.name} with decay!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'ancient_treant': {
+      const dmg = Math.floor((18 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      aliveAllies.forEach(a => applyHeal(a, 16, events));
+      attacker.damageReduction += 10;
+      addFrame(`${attacker.name} channels the ancient forest's power!${crit}`, 'attack', attacker.instanceId, events);
       break;
     }
 
     case 'worldbloom': {
       aliveEnemies.forEach(e => applyDmg(e, 20, events, isCrit));
       aliveAllies.forEach(a => applyHeal(a, 20, events));
-
       addFrame(`${attacker.name} awakens elemental life itself!`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    // --- Lightning ---
+    case 'spark_runner': {
+      const dmg = Math.floor((22 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        if (Math.random() < 0.30) {
+          applyDmg(frontmost, Math.floor((22 + attacker.attackBonus) * critMult), events, isCrit);
+        }
+      }
+      addFrame(`${attacker.name} dashes with electric speed!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'volt_archer': {
+      let voltDmg = 32 + attacker.attackBonus;
+      if (frontmost && (frontmost.stunned || (frontmost.frozenTurns ?? 0) > 0)) voltDmg += 16;
+      voltDmg = Math.floor(voltDmg * critMult);
+      if (frontmost) applyDmg(frontmost, voltDmg, events, isCrit);
+      addFrame(`${attacker.name} fires a charged bolt!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'storm_herald': {
+      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
+      let anyStunned = false;
+      aliveEnemies.forEach(e => {
+        applyDmg(e, dmg, events, isCrit);
+        if (Math.random() < 0.30) {
+          e.stunned = true;
+          anyStunned = true;
+        }
+      });
+      if (anyStunned) triggerStunPassives(mySlots);
+      addFrame(`${attacker.name} calls down a raging storm!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'thunder_alchemist': {
+      let dmg = 26 + attacker.attackBonus;
+      if (frontmost && (frontmost.poisonStacks > 0 || frontmost.stunned || frontmost.burnStacks > 0 || (frontmost.frozenTurns ?? 0) > 0)) {
+        dmg += 18;
+      }
+      dmg = Math.floor(dmg * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      addFrame(`${attacker.name} detonates unstable energy!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    // --- Ice ---
+    case 'frost_sprite': {
+      const dmg = Math.floor((18 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        frontmost.slowed = true;
+      }
+      addFrame(`${attacker.name} chills ${frontmost?.name} to the bone!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'glacier_knight': {
+      const dmg = Math.floor((28 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        if (Math.random() < 0.20) {
+          frontmost.stunned = true;
+          triggerStunPassives(mySlots);
+        }
+      }
+      attacker.damageReduction += 12;
+      addFrame(`${attacker.name} charges with glacial force!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'blizzard_wraith': {
+      const dmg = Math.floor((22 + attacker.attackBonus) * critMult);
+      aliveEnemies.forEach(e => {
+        applyDmg(e, dmg, events, isCrit);
+        e.slowed = true;
+      });
+      addFrame(`${attacker.name} unleashes a freezing blizzard — all slowed!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'permafrost_titan': {
+      const dmg = Math.floor((36 + attacker.attackBonus) * critMult);
+      if (frontmost) {
+        applyDmg(frontmost, dmg, events, isCrit);
+        frontmost.frozenTurns = 2;
+        triggerStunPassives(mySlots);
+      }
+      attacker.damageReduction += 20;
+      addFrame(`${attacker.name} encases ${frontmost?.name} in permafrost!${crit}`, 'attack', attacker.instanceId, events);
       break;
     }
 
@@ -478,12 +581,46 @@ function executeAttack(
       const dmg = Math.floor((30 + attacker.attackBonus) * critMult);
       if (frontmost) {
         applyDmg(frontmost, dmg, events, isCrit);
-        frontmost.stunned = true;
+        frontmost.frozenTurns = 2;
+        triggerStunPassives(mySlots);
       }
       aliveEnemies
         .filter(e => e.instanceId !== frontmost?.instanceId)
         .forEach(e => applyDmg(e, 12, events, false));
       addFrame(`${attacker.name} encases the battlefield in ice!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    // --- Metal ---
+    case 'iron_sentinel': {
+      const dmg = Math.floor((20 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      attacker.damageReduction += 15;
+      addFrame(`${attacker.name} locks down with iron plating!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'steel_lancer': {
+      const dmg = Math.floor((35 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      attacker.critChanceBonus += 0.08;
+      addFrame(`${attacker.name} drives a steel lance through the front line!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'forge_golem': {
+      const dmg = Math.floor((24 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      attacker.reflectDamage = 18;
+      addFrame(`${attacker.name} charges its forge-metal shell — reflects next hit!${crit}`, 'attack', attacker.instanceId, events);
+      break;
+    }
+
+    case 'titanplate_juggernaut': {
+      const dmg = Math.floor((40 + attacker.attackBonus) * critMult);
+      if (frontmost) applyDmg(frontmost, dmg, events, isCrit);
+      attacker.damageReduction += 25;
+      addFrame(`${attacker.name} advances with unstoppable force!${crit}`, 'attack', attacker.instanceId, events);
       break;
     }
 
@@ -618,6 +755,15 @@ function executeAttack(
       }
     }
   }
+
+  // VK ally lifesteal: if VK is below 50% HP, all non-VK allies heal 12 after their attack
+  if (vkActive && attacker.defId !== 'vampire_knight') {
+    const lsEvents: DamageEvent[] = [];
+    applyHeal(attacker, 12, lsEvents);
+    if (lsEvents.length > 0) {
+      addFrame(`${attacker.name} feeds on dark vitality!`, 'heal', attacker.instanceId, lsEvents);
+    }
+  }
 }
 
 // Process poison damage on a set of slots
@@ -639,6 +785,24 @@ function processPoison(
   }
 }
 
+// Process burn damage on a set of slots
+function processBurn(
+  slots: (CardInstance | null)[],
+  addFrame: (logText: string, logType: BattleFrame['logType'], activeId: string | null, dmgEvents: DamageEvent[]) => void
+): void {
+  const events: DamageEvent[] = [];
+  for (const c of getAliveCards(slots)) {
+    if ((c.burnStacks ?? 0) > 0) {
+      const dmg = c.burnStacks * 8;
+      applyDmg(c, dmg, events);
+      c.burnStacks = Math.max(0, c.burnStacks - 1);
+    }
+  }
+  if (events.length > 0) {
+    addFrame('Flames scorch the burned!', 'damage', null, events);
+  }
+}
+
 // Check for deaths, remove dead cards, fire death passives
 function processDeaths(
   playerSlots: (CardInstance | null)[],
@@ -656,6 +820,15 @@ function processDeaths(
     for (const pc of getAliveCards(playerSlots)) {
       if (pc.defId === 'bone_archer') applyHeal(pc, 10, events);
       if (pc.defId === 'goblin_thief') applyHeal(pc, 5, events);
+      // Inferno Witch: gain +4 permanent attack whenever an enemy dies
+      if (pc.defId === 'inferno_witch') {
+        pc.permanentAttackBonus = (pc.permanentAttackBonus ?? 0) + 4;
+        pc.attackBonus += 4;
+      }
+      // Grave Moss: heal self 10 HP whenever any unit dies
+      if (pc.defId === 'grave_moss') {
+        applyHeal(pc, 10, events);
+      }
     }
     if (events.length > 0) {
       addFrame('Death passives trigger!', 'passive', null, events);
@@ -695,28 +868,18 @@ function processDeaths(
       if (pc.instanceId === c.instanceId) continue;
       if (pc.defId === 'stone_golem') applyHeal(pc, 20, events);
       if (pc.defId === 'goblin_thief') applyHeal(pc, 5, events);
-    }
-
-    // Grave Moss on-death: heal all surviving allies
-    if (c.defId === 'grave_moss') {
-      const allies = getAliveCards(playerSlots);
-      allies.forEach(a => applyHeal(a, 10, events));
-    }
-
-    // Nullstone Golem: permanently gains +5 attack whenever any ally dies
-    for (const survivor of getAliveCards(playerSlots)) {
-      if (survivor.defId === 'nullstone_golem' && survivor.instanceId !== c.instanceId) {
-        survivor.permanentAttackBonus = (survivor.permanentAttackBonus ?? 0) + 5;
-        survivor.attackBonus += 5;
+      // Grave Moss: heal self 10 HP whenever any unit dies
+      if (pc.defId === 'grave_moss') applyHeal(pc, 10, events);
+      // Nullstone Golem: permanently gains +5 attack whenever any ally dies
+      if (pc.defId === 'nullstone_golem') {
+        pc.permanentAttackBonus = (pc.permanentAttackBonus ?? 0) + 5;
+        pc.attackBonus += 5;
       }
     }
 
     if (events.length > 0) {
       addFrame('Ally death passives trigger!', 'passive', null, events);
     }
-
-    // Lava titan reflect — enemies attacking lava titan take 10 damage
-    // (handled inline in enemy attack — skipped for brevity, lava titan reflects on enemy attacks)
 
     // Mark as dead but keep in slot so UI can show the grayed-out card
     c.isDead = true;
@@ -762,17 +925,14 @@ function processWaveStart(
   for (const card of playerAlive) {
     switch (card.defId) {
       case 'tidal_priest': {
-        // Heal all allies for 10 at wave start
         playerAlive.forEach(a => applyHeal(a, 10, events));
         break;
       }
       case 'crystal_druid': {
-        // Heal all allies for 8 at wave start
         playerAlive.forEach(a => applyHeal(a, 8, events));
         break;
       }
       case 'worldbloom': {
-        // Restore 15 HP to all allies and grant +5 max HP
         playerAlive.forEach(a => {
           a.maxHp += 5;
           applyHeal(a, 15, events);
@@ -780,22 +940,18 @@ function processWaveStart(
         break;
       }
       case 'monsoon_sage': {
-        // Heal all allies for 12 at wave start
         playerAlive.forEach(a => applyHeal(a, 12, events));
         break;
       }
       case 'steam_engineer': {
-        // Pre-battle steam: heal all allies for 8
         playerAlive.forEach(a => applyHeal(a, 8, events));
         break;
       }
       case 'prism_ward': {
-        // Heal all allies 10 HP at wave start
         playerAlive.forEach(a => applyHeal(a, 10, events));
         break;
       }
       case 'aether_sage': {
-        // Deal 15 damage to all enemies at wave start
         const sageEvents: DamageEvent[] = [];
         enemyAlive.forEach(e => applyDmg(e, 15, sageEvents));
         if (sageEvents.length > 0) {
@@ -804,16 +960,15 @@ function processWaveStart(
         break;
       }
       case 'skycaller': {
-        // Stun a random enemy at wave start — add a visible frame so the player sees it
         if (enemyAlive.length > 0) {
           const target = enemyAlive[Math.floor(Math.random() * enemyAlive.length)];
           target.stunned = true;
+          triggerStunPassives(playerSlots);
           addFrame(`${card.name} stuns ${target.name} before the battle begins!`, 'passive', card.instanceId, []);
         }
         break;
       }
       case 'inferno_witch': {
-        // Apply 1 poison stack to all enemies at wave start
         const poisonEvents: DamageEvent[] = [];
         enemyAlive.forEach(e => {
           e.poisonStacks = Math.min(e.poisonStacks + 1, 9);
@@ -825,7 +980,6 @@ function processWaveStart(
         break;
       }
       case 'grave_moss': {
-        // Apply 2 poison stacks to frontmost enemy at wave start
         const frontEnemy = getFrontmost(enemySlots);
         if (frontEnemy) {
           frontEnemy.poisonStacks = Math.min(frontEnemy.poisonStacks + 2, 9);
@@ -880,9 +1034,11 @@ export function simulateBattle(
 
     const hasPlagueDoctor = playerSlots.some(c => c?.defId === 'plague_doctor');
 
-    // Poison ticks at round start
+    // DoT ticks at round start
     processPoison(enemySlots, hasPlagueDoctor, addFrame);
     processPoison(playerSlots, false, addFrame);
+    processBurn(enemySlots, addFrame);
+    processBurn(playerSlots, addFrame);
     processDeaths(playerSlots, enemySlots, addFrame);
 
     if (getAliveCards(playerSlots).length === 0) break;
@@ -890,7 +1046,7 @@ export function simulateBattle(
 
     // Doom timer: after round 10 all cards take escalating damage
     if (round >= 10) {
-      const doomLevel = round - 9; // 1 on round 10, 2 on round 11, etc.
+      const doomLevel = round - 9;
       const doomPct = doomLevel * 0.10;
       const doomEvents: DamageEvent[] = [];
       for (const c of [...getAliveCards(playerSlots), ...getAliveCards(enemySlots)]) {
@@ -915,13 +1071,48 @@ export function simulateBattle(
       if (!attacker || attacker.currentHp <= 0) continue;
       if (getAliveCards(enemySlots).length === 0) break;
 
+      // Titanplate Juggernaut: immune to stun/freeze on its turn
+      if (attacker.defId === 'titanplate_juggernaut') {
+        attacker.stunned = false;
+        attacker.frozenTurns = 0;
+        attacker.slowed = false;
+      }
+
+      // Frozen check (lasts multiple turns)
+      if ((attacker.frozenTurns ?? 0) > 0) {
+        attacker.frozenTurns--;
+        addFrame(`${attacker.name} is frozen solid and cannot act!`, 'system', null, []);
+        continue;
+      }
+
+      // Stunned check
       if (attacker.stunned) {
         attacker.stunned = false;
         addFrame(`${attacker.name} is stunned and cannot act!`, 'system', null, []);
         continue;
       }
 
+      // Slowed check (skip turn like a lighter stun)
+      if (attacker.slowed) {
+        attacker.slowed = false;
+        addFrame(`${attacker.name} is slowed and stumbles!`, 'system', null, []);
+        continue;
+      }
+
       executeAttack(attacker, playerSlots, enemySlots, addFrame);
+
+      // Reflect: if the frontmost enemy has reflect, it bounces damage back
+      const hitEnemy = getFrontmost(enemySlots);
+      if (hitEnemy && (hitEnemy.reflectDamage ?? 0) > 0 && hitEnemy.currentHp > 0) {
+        const reflAmt = hitEnemy.reflectDamage;
+        hitEnemy.reflectDamage = 0;
+        const reflEvents: DamageEvent[] = [];
+        applyDmg(attacker, reflAmt, reflEvents);
+        if (reflEvents.length > 0) {
+          addFrame(`${hitEnemy.name} reflects ${reflAmt} damage back!`, 'passive', null, reflEvents);
+        }
+      }
+
       processDeaths(playerSlots, enemySlots, addFrame);
     }
 
@@ -934,21 +1125,45 @@ export function simulateBattle(
       if (!attacker || attacker.currentHp <= 0) continue;
       if (getAliveCards(playerSlots).length === 0) break;
 
+      // Titanplate Juggernaut (enemy): immune to stun/freeze on its turn
+      if (attacker.defId === 'titanplate_juggernaut') {
+        attacker.stunned = false;
+        attacker.frozenTurns = 0;
+        attacker.slowed = false;
+      }
+
+      // Frozen check
+      if ((attacker.frozenTurns ?? 0) > 0) {
+        attacker.frozenTurns--;
+        addFrame(`${attacker.name} is frozen solid and cannot act!`, 'system', null, []);
+        continue;
+      }
+
+      // Stunned check
       if (attacker.stunned) {
         attacker.stunned = false;
         addFrame(`${attacker.name} is stunned and cannot act!`, 'system', null, []);
         continue;
       }
 
+      // Slowed check
+      if (attacker.slowed) {
+        attacker.slowed = false;
+        addFrame(`${attacker.name} is slowed and stumbles!`, 'system', null, []);
+        continue;
+      }
+
       executeAttack(attacker, enemySlots, playerSlots, addFrame);
 
-      // Lava titan reflect: if attacker hit the lava titan, it reflects 10 damage back
-      const lava = playerSlots.find(c => c?.defId === 'lava_titan' && c.currentHp > 0);
-      if (lava) {
-        const reflectEvents: DamageEvent[] = [];
-        applyDmg(attacker, 10, reflectEvents);
-        if (reflectEvents.length > 0) {
-          addFrame(`${lava.name} reflects 10 damage back!`, 'passive', null, reflectEvents);
+      // Reflect: if the frontmost player card has reflect, bounce damage back
+      const hitPlayer = getFrontmost(playerSlots);
+      if (hitPlayer && (hitPlayer.reflectDamage ?? 0) > 0 && hitPlayer.currentHp > 0) {
+        const reflAmt = hitPlayer.reflectDamage;
+        hitPlayer.reflectDamage = 0;
+        const reflEvents: DamageEvent[] = [];
+        applyDmg(attacker, reflAmt, reflEvents);
+        if (reflEvents.length > 0) {
+          addFrame(`${hitPlayer.name} reflects ${reflAmt} damage back!`, 'passive', null, reflEvents);
         }
       }
 
@@ -991,8 +1206,11 @@ export function createCardInstance(defId: string, isPlayer: boolean): CardInstan
     critDamageBonus: 0,
     dodgeChance: 0,
     poisonStacks: 0,
+    burnStacks: 0,
     stunned: false,
     slowed: false,
+    frozenTurns: 0,
+    reflectDamage: 0,
     hasRevived: false,
     isDead: false,
     permanentDodgeChance: 0,
@@ -1010,12 +1228,10 @@ export function createCardInstance(defId: string, isPlayer: boolean): CardInstan
 export function pickRewardCardId(wave: number, legendaryBonusMult = 0): string {
   const allCards = Object.values(CARD_DATABASE);
 
-  // Scale rare chances by wave
   const legendaryChance = Math.min((0.01 + wave * 0.005) * (1 + legendaryBonusMult), 0.12);
   const epicChance = Math.min(0.04 + wave * 0.01, 0.12);
   const rareChance = Math.min(0.10 + wave * 0.015, 0.20);
   const uncommonChance = Math.min(0.25 + wave * 0.01, 0.30);
-  const commonChance = 1 - legendaryChance - epicChance - rareChance - uncommonChance;
 
   const rand = Math.random();
   let rarity: string;
