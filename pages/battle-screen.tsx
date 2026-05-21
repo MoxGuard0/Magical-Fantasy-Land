@@ -420,10 +420,10 @@ function MiniCard({ card, onClick }: { card: CardInstance; onClick: () => void }
 // --- Game Over / Score Screen ---
 function getRank(waves: number): { label: string; color: string } {
   if (waves === 0) return { label: 'F', color: 'text-gray-500' };
-  if (waves < 3)   return { label: 'D', color: 'text-red-400' };
-  if (waves < 5)   return { label: 'C', color: 'text-orange-400' };
-  if (waves < 8)   return { label: 'B', color: 'text-yellow-400' };
-  if (waves < 12)  return { label: 'A', color: 'text-green-400' };
+  if (waves < 5)   return { label: 'D', color: 'text-red-400' };
+  if (waves < 12)  return { label: 'C', color: 'text-orange-400' };
+  if (waves < 22)  return { label: 'B', color: 'text-yellow-400' };
+  if (waves < 35)  return { label: 'A', color: 'text-green-400' };
   return               { label: 'S', color: 'text-amber-400' };
 }
 
