@@ -637,7 +637,7 @@ export default function BattleScreen() {
     setPlayerSlots(cloneSlots(frame.playerSlots));
     setEnemySlots(cloneSlots(frame.enemySlots));
     setActiveAttackerId(frame.activeAttackerId);
-    addLog(frame.logText, frame.logType);
+    if (frame.logType !== 'attack') addLog(frame.logText, frame.logType);
     addFloating(frame.damageEvents);
 
     if (frame.logType === 'death') audio.playDeath();
